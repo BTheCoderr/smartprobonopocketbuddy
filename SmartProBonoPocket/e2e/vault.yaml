@@ -18,8 +18,8 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: "Back to toolkit"
 - scrollUntilVisible: { element: "Workplace incident.{0,4}", direction: UP }
 - tapOn: "Workplace incident.{0,4}"
-- scrollUntilVisible: { element: "What happened?", centerElement: true }
-- tapOn: { text: "What happened?", index: 1 }
+- scrollUntilVisible: { element: "What happened.*uncertainty.*", centerElement: true }
+- tapOn: "What happened.*uncertainty.*"
 - inputText: "SAVEDMARKER fictional note"
 - hideKeyboard: { optional: true }
 - scrollUntilVisible: { element: "Save and review report" }
