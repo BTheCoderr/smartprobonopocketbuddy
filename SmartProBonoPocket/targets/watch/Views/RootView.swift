@@ -15,7 +15,13 @@ struct RootView: View {
           }
         }
     }
-    .fullScreenCover(isPresented: $model.showsRecorder) { RecorderView() }
+    .fullScreenCover(isPresented: $model.showsRecorder) {
+      RecorderView()
+        .presentationBackground(.black)
+        #if DEBUG
+        .modifier(DemoTextSize())
+        #endif
+    }
     .alert(model.alert ?? "", isPresented: Binding(
       get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })) {
       Button("OK", role: .cancel) {}
@@ -31,15 +37,15 @@ struct HomeView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
-          Button { model.path = [.history] } label: { Image(systemName: "list.bullet") }
+          Button { model.path = [.history] } label: { Image(systemName: "list.bullet").foregroundStyle(.white) }
             .accessibilityLabel("Records")
         }
         ToolbarItemGroup(placement: .bottomBar) {
-          Button { model.showsRecorder = true } label: { Image(systemName: "mic.fill") }
+          Button { model.showsRecorder = true } label: { Image(systemName: "mic.fill").foregroundStyle(.white) }
             .accessibilityLabel("Record audio")
           Spacer()
           Button { model.path = [.checkIn] } label: {
-            Image(systemName: "timer").foregroundStyle(model.checkIn == nil ? Color.primary : Theme.teal)
+            Image(systemName: "timer").foregroundStyle(model.checkIn == nil ? Color.white : Theme.teal)
           }
           .accessibilityLabel(model.checkIn == nil ? "Check-in timer" : "Check-in timer, running")
         }
@@ -54,7 +60,7 @@ private struct MarkButton: View {
   var body: some View {
     Button(action: action) {
       ZStack {
-        Circle().fill(Theme.teal.gradient)
+        Circle().fill(Theme.teal)
         VStack(spacing: 2) {
           Image(systemName: "bookmark.fill").font(.title2)
           Text("Mark").font(.headline)

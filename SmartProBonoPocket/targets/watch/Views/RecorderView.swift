@@ -24,6 +24,7 @@ struct RecorderView: View {
           .foregroundStyle(.secondary)
         Button("I Understand") { accepted = true }
           .buttonStyle(.borderedProminent)
+          .tint(Theme.teal)
           .foregroundStyle(.black)
           .padding(.top, 4)
       }

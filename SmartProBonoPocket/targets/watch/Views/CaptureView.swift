@@ -17,12 +17,15 @@ struct CaptureView: View {
               .monospacedDigit()
               .minimumScaleFactor(0.6)
               .lineLimit(1)
-            Text(capture.capturedAt, format: .dateTime.weekday(.wide).month().day())
-              .foregroundStyle(.secondary)
-            Label(capture.delivery.label, systemImage: capture.delivery.symbol)
-              .font(.footnote)
-              .foregroundStyle(Theme.teal)
-              .padding(.top, 4)
+            if !Calendar.current.isDateInToday(capture.capturedAt) {
+              Text(capture.capturedAt, format: .dateTime.weekday().month().day()).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 5) {
+              Image(systemName: capture.delivery.symbol)
+              Text(capture.delivery.label).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .font(.footnote)
+            .foregroundStyle(Theme.teal)
           }
           .accessibilityElement(children: .combine)
           .listRowBackground(Color.clear)
@@ -38,7 +41,8 @@ struct CaptureView: View {
       .toolbar {
         if capture.isOpen {
           ToolbarItem(placement: .confirmationAction) {
-            Button { model.finish(id) } label: { Image(systemName: "checkmark") }
+            Button { model.finish(id) } label: { Image(systemName: "checkmark").foregroundStyle(.black) }
+              .tint(Theme.teal)
               .accessibilityLabel("Done")
           }
         }

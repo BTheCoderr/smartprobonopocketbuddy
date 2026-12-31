@@ -11,7 +11,6 @@ struct PocketBuddyWatchApp: App {
     WindowGroup {
       RootView()
         .environment(model)
-        .tint(Theme.teal)
         #if DEBUG
         .modifier(DemoTextSize())
         #endif

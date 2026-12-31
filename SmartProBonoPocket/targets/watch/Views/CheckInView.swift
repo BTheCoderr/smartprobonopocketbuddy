@@ -27,8 +27,9 @@ private struct CheckInSetup: View {
           Text("Start").frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
+          .tint(Theme.teal)
         .foregroundStyle(.black)
-        Text("Reminds only you. PocketBuddy doesn’t contact anyone.")
+        Text("Reminds only you. No one else is contacted.")
           .font(.footnote)
           .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)
@@ -70,12 +71,13 @@ private struct RunningCheckIn: View {
         .accessibilityElement(children: .combine)
         Button { model.endCheckIn() } label: { Text("I’m OK").frame(maxWidth: .infinity) }
           .buttonStyle(.borderedProminent)
+          .tint(Theme.teal)
           .foregroundStyle(.black)
         Button { model.extendCheckIn() } label: {
           Text("Add \(CheckIn.extensionMinutes) Minutes").frame(maxWidth: .infinity)
         }
         Text(model.remindersAllowed
-             ? "Reminds only you. PocketBuddy doesn’t contact anyone."
+             ? "Reminds only you. No one else is contacted."
              : "Notifications are off, so your Watch can’t remind you. Keep this screen open or allow them in Settings.")
           .font(.footnote)
           .foregroundStyle(model.remindersAllowed ? Color.secondary : Theme.due)
