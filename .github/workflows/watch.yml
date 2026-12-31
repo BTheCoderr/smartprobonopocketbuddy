@@ -55,6 +55,8 @@ jobs:
             -sdk watchsimulator SYMROOT=/tmp/watch-build CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             build 2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*targets/|BUILD"
       - name: Render screens
+        env:
+          PRINT_SCREENS: '1'
         run: bash scripts/watch-screens.sh /tmp/watch-build/Debug-watchsimulator/PocketBuddyWatch.app /tmp/screens
       - name: Surface failures
         if: failure()

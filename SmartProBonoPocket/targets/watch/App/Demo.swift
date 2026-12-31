@@ -1,5 +1,16 @@
 #if DEBUG
-import Foundation
+import SwiftUI
+
+/// The simulator cannot change Watch text size, so CI sets it here.
+struct DemoTextSize: ViewModifier {
+  @ViewBuilder func body(content: Content) -> some View {
+    if UserDefaults.standard.bool(forKey: "demoLargeText") {
+      content.dynamicTypeSize(.accessibility2)
+    } else {
+      content
+    }
+  }
+}
 
 /// Fictional data for rendering screens in CI: `-demoScreen <name>`. Not in release builds.
 @MainActor

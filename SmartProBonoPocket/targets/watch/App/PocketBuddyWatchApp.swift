@@ -12,6 +12,9 @@ struct PocketBuddyWatchApp: App {
       RootView()
         .environment(model)
         .tint(Theme.teal)
+        #if DEBUG
+        .modifier(DemoTextSize())
+        #endif
     }
     .onChange(of: scenePhase) { _, phase in
       switch phase {
