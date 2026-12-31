@@ -29,6 +29,14 @@ export async function loadEmergencyContact(): Promise<StoredContact | null> {
   return raw ? JSON.parse(raw) : null;
 }
 
+/**
+ * Whether a session can start without asking for a contact first. A contact that is saved but cannot
+ * be opened counts: sending someone to the contact form would stop them from starting a session.
+ */
+export async function hasEmergencyContact(): Promise<boolean> {
+  try { return (await loadEmergencyContact()) !== null; } catch { return true; }
+}
+
 export async function saveEmergencyContact(contact: StoredContact): Promise<void> {
   await privateStorage.setItem(EMERGENCY_CONTACT_KEY, JSON.stringify(contact));
 }

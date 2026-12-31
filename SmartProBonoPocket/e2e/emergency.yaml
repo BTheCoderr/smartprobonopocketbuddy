@@ -1,0 +1,43 @@
+# Contacts exist but cannot be opened. PROBLEM is the launch message expected for this case.
+appId: com.bferrell514.smartpocketbuddy
+---
+- launchApp
+- extendedWaitUntil: { visible: "${PROBLEM}", timeout: 60000 }
+- takeScreenshot: ${CASE}-1-launch
+- tapOn: "Not now"
+# The session must start, and the app must say that no message was prepared.
+- tapOn: "Safety Mode.*"
+- extendedWaitUntil: { visible: "Start", timeout: 10000 }
+- waitForAnimationToEnd
+- tapOn: "Start"
+- extendedWaitUntil: { visible: "No message was prepared", timeout: 40000 }
+- takeScreenshot: ${CASE}-2-no-message
+- tapOn: "OK"
+- extendedWaitUntil: { visible: "End Safety Mode", timeout: 20000 }
+- takeScreenshot: ${CASE}-3-session
+# Start fresh and add a contact again.
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "${PROBLEM}", timeout: 60000 }
+- tapOn: "Remove and start fresh"
+- waitForAnimationToEnd
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "Add a trusted contact.*", timeout: 60000 }
+- assertNotVisible: "${PROBLEM}"
+- tapOn: "Safety Mode.*"
+- extendedWaitUntil: { visible: "Pick from contacts", timeout: 10000 }
+- tapOn: "Name"
+- inputText: "NEWCONTACTMARKER"
+- tapOn: "Phone number"
+- inputText: "5550199"
+- scroll
+- scrollUntilVisible: { element: "Save" }
+- tapOn: "Save"
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 15000 }
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
+- waitForAnimationToEnd
+- assertNotVisible: "${PROBLEM}"
+- assertNotVisible: "Add a trusted contact.*"

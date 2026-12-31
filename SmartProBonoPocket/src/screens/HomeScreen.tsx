@@ -17,7 +17,7 @@ import { CompositeNavigationProp, useFocusEffect } from '@react-navigation/nativ
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TabParamList, RootStackParamList } from '../navigation/types';
-import { getEmergencyContact } from '../storage/contactStorage';
+import { hasEmergencyContact } from '../storage/contactStorage';
 import {
   hasSeenRecordingDisclosure,
   setRecordingDisclosureSeen,
@@ -81,8 +81,7 @@ export function HomeScreen({ navigation }: Props) {
     const task = InteractionManager.runAfterInteractions(() => {
       const check = async () => {
         try {
-          const contact = await getEmergencyContact();
-          setHasContact(!!contact);
+          setHasContact(await hasEmergencyContact());
           const seen = await hasSeenRecordingDisclosure();
           if (!seen) setShowDisclosure(true);
           const recEnabled = await getRecordingEnabled();
@@ -103,7 +102,7 @@ export function HomeScreen({ navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      void getEmergencyContact().then((c) => setHasContact(!!c)).catch(() => setHasContact(false));
+      void hasEmergencyContact().then(setHasContact);
       void getRecordingEnabled().then(setRecordingEnabled).catch(() => setRecordingEnabled(false));
       void getCalmGuidanceEnabled().then(setCalmGuidanceEnabled).catch(() => setCalmGuidanceEnabled(false));
     }, [])
