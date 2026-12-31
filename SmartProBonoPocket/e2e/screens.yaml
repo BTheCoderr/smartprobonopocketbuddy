@@ -49,3 +49,6 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: "Family and Kid Track.*"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-11-family
+- pressKey: Home
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-16-home-screen-icon

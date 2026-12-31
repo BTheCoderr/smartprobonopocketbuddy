@@ -17,3 +17,7 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: "Timeline.*"
 - extendedWaitUntil: { visible: "Travel session.*", timeout: 15000 }
 - takeScreenshot: ${THEME}-15-timeline-large-text
+# First run again, with everything erased.
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: "Get set up in minutes", timeout: 60000 }
+- takeScreenshot: ${THEME}-17-welcome
