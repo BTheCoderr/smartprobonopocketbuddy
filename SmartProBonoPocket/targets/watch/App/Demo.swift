@@ -27,7 +27,7 @@ struct Demo {
     var demo = Demo(name: name, store: store)
     let now = Date()
     func at(_ minutesAgo: Double) -> Date { now.addingTimeInterval(-minutesAgo * 60) }
-    if name != "home" && name != "empty" {
+    if name != "empty" {
       demo.captures = [
         Capture(capturedAt: now),
         Capture(kind: .accident, capturedAt: at(38), note: "Gray sedan stopped short ahead of me.",

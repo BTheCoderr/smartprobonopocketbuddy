@@ -7,10 +7,6 @@ on:
       - '.github/workflows/watch.yml'
   workflow_dispatch:
 
-concurrency:
-  group: watch-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
@@ -20,6 +16,9 @@ defaults:
 
 jobs:
   core:
+    concurrency:
+      group: watch-core-${{ github.ref }}
+      cancel-in-progress: true
     name: Watch and inbox Swift tests
     runs-on: macos-26
     timeout-minutes: 10
@@ -34,6 +33,9 @@ jobs:
         run: grep -E "error:|failed" /tmp/swift.log | sort -u | head -20 | sed 's/^/::error::/'
 
   watch:
+    concurrency:
+      group: watch-watch-${{ github.ref }}
+      cancel-in-progress: true
     name: Watch app build and screens
     runs-on: macos-26
     timeout-minutes: 30
@@ -69,6 +71,9 @@ jobs:
           if-no-files-found: ignore
 
   iphone:
+    concurrency:
+      group: watch-iphone-${{ github.ref }}
+      cancel-in-progress: true
     name: iPhone app build with embedded Watch app
     runs-on: macos-26
     timeout-minutes: 45

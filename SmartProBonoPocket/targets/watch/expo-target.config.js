@@ -7,6 +7,6 @@ module.exports = () => ({
   bundleIdentifier: '.watchkitapp',
   deploymentTarget: '10.0',
   icon: '../../assets/watch-icon.png',
-  colors: { $accent: { light: '#3FAE9D', dark: '#3FAE9D' } },
+  colors: { $accent: { light: '#58CDBB', dark: '#58CDBB' } },
   frameworks: ['SwiftUI', 'WatchConnectivity', 'AVFoundation', 'CoreLocation', 'UserNotifications', 'AppIntents'],
 });

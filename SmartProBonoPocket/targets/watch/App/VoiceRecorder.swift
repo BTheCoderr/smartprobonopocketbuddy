@@ -10,8 +10,9 @@ final class VoiceRecorder: NSObject {
 
   private(set) var recordingID: UUID?
   private(set) var startedAt: Date?
-  /// 0...1, for the level meter.
-  private(set) var level: Double = 0
+  /// Recent input levels, 0...1, written around the dial. Zero until heard.
+  private(set) var levels = [Double](repeating: 0, count: 72)
+  @ObservationIgnored private var samples = 0
   var isRecording: Bool { recordingID != nil }
 
   @ObservationIgnored private var recorder: AVAudioRecorder?
@@ -76,7 +77,8 @@ final class VoiceRecorder: NSObject {
     onEnd = nil
     recordingID = nil
     startedAt = nil
-    level = 0
+    levels = levels.map { _ in 0 }
+    samples = 0
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     done?(duration)
   }
@@ -84,7 +86,8 @@ final class VoiceRecorder: NSObject {
   private func readLevel() {
     guard let recorder else { return }
     recorder.updateMeters()
-    level = max(0, min(1, Double(recorder.averagePower(forChannel: 0) + 50) / 50))
+    levels[samples % levels.count] = max(0, min(1, Double(recorder.averagePower(forChannel: 0) + 50) / 50))
+    samples += 1
   }
 
   static func duration(of url: URL) -> TimeInterval {
@@ -96,7 +99,7 @@ final class VoiceRecorder: NSObject {
   func demo(elapsed: TimeInterval) {
     recordingID = UUID()
     startedAt = Date().addingTimeInterval(-elapsed)
-    level = 0.62
+    levels = levels.indices.map { abs(sin(Double($0) * 1.7) * cos(Double($0) * 0.37)) }
   }
   #endif
 }

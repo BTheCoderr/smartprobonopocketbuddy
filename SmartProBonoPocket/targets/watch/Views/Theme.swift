@@ -1,11 +1,11 @@
 import SwiftUI
 
 enum Theme {
-  /// Brand teal, lifted slightly for contrast on black.
-  static let teal = Color(red: 0.31, green: 0.76, blue: 0.69)
-  static let navy = Color(red: 0.06, green: 0.17, blue: 0.27)
+  static let teal = Color(red: 0.345, green: 0.804, blue: 0.733)
   static let recording = Color(red: 1.0, green: 0.27, blue: 0.23)
   static let due = Color(red: 1.0, green: 0.70, blue: 0.25)
+  static let surface = Color(red: 0.11, green: 0.133, blue: 0.149)
+  static let ink = Color(red: 0.02, green: 0.125, blue: 0.11)
 }
 
 /// One sentence per state, and never more than is known.

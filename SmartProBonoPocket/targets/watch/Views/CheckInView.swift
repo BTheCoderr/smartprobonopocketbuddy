@@ -4,35 +4,55 @@ struct CheckInView: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    Group {
-      if let checkIn = model.checkIn { RunningCheckIn(checkIn: checkIn) } else { CheckInSetup() }
-    }
-    .navigationTitle("Check-In")
+    if let checkIn = model.checkIn { RunningCheckIn(checkIn: checkIn) } else { CheckInSetup() }
+  }
+}
+
+/// The bottom line of both check-in screens. It must always be true.
+private struct ReminderNote: View {
+  @Environment(AppModel.self) private var model
+  var body: some View {
+    Text(model.remindersAllowed ? "Reminds only you" : "Notifications off")
+      .font(.caption2)
+      .foregroundStyle(model.remindersAllowed ? Color.secondary : Theme.due)
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+      .accessibilityLabel(model.remindersAllowed
+        ? "Reminds only you. No one else is contacted."
+        : "Notifications are off, so your Watch can’t remind you.")
   }
 }
 
 private struct CheckInSetup: View {
   @Environment(AppModel.self) private var model
-  @State private var minutes = 30
+  /// Position in `CheckIn.choices`, turned with the Digital Crown or the buttons.
+  @State private var position = 2.0
+
+  private var last: Int { CheckIn.choices.count - 1 }
+  private var index: Int { min(max(Int(position.rounded()), 0), last) }
+  private var minutes: Int { CheckIn.choices[index] }
 
   var body: some View {
-    ScrollView {
-      VStack(spacing: 8) {
-        Picker("Remind me in", selection: $minutes) {
-          ForEach(CheckIn.choices, id: \.self) { Text(spokenDuration(TimeInterval($0 * 60))).tag($0) }
-        }
-        .pickerStyle(.wheel)
-        .frame(height: 78)
-        Button { Task { await model.startCheckIn(minutes: minutes) } } label: {
-          Text("Start").frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.borderedProminent)
-          .tint(Theme.teal)
-        .foregroundStyle(.black)
-        Text("Reminds only you. No one else is contacted.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-          .multilineTextAlignment(.center)
+    DialScreen(scale: 0.74) {
+      Dial(progress: Double(min(minutes, 60)) / 60)
+    } center: {
+      DialButton(title: "\(minutes) min", detail: "Start") {
+        Task { await model.startCheckIn(minutes: minutes) }
+      }
+      .accessibilityLabel("Start \(minutes) minute check-in")
+    }
+    .focusable()
+    .digitalCrownRotation($position, from: 0, through: Double(last), by: 1, sensitivity: .low,
+                          isContinuous: false, isHapticFeedbackEnabled: true)
+    .toolbar {
+      ToolbarItemGroup(placement: .bottomBar) {
+        Button { position = Double(index - 1) } label: { Image(systemName: "minus").foregroundStyle(.white) }
+          .disabled(index == 0)
+          .accessibilityLabel("Less time")
+        ReminderNote()
+        Button { position = Double(index + 1) } label: { Image(systemName: "plus").foregroundStyle(.white) }
+          .disabled(index == last)
+          .accessibilityLabel("More time")
       }
     }
   }
@@ -43,45 +63,50 @@ private struct RunningCheckIn: View {
   let checkIn: CheckIn
 
   var body: some View {
-    TimelineView(.everyMinute) { _ in
-      TimelineView(.explicit([checkIn.endsAt])) { _ in content(due: checkIn.isDue(at: .now)) }
-    }
-  }
-
-  private func content(due: Bool) -> some View {
-    ScrollView {
-      VStack(spacing: 8) {
-        VStack(spacing: 0) {
+    TimelineView(.periodic(from: checkIn.startedAt, by: 1)) { context in
+      let due = checkIn.isDue(at: context.date)
+      let total = checkIn.endsAt.timeIntervalSince(checkIn.startedAt)
+      let left = max(0, checkIn.endsAt.timeIntervalSince(context.date))
+      DialScreen(scale: 0.74) {
+        Dial(color: due ? Theme.due : Theme.teal, progress: due ? 1 : left / total)
+      } center: {
+        VStack(spacing: 1) {
           if due {
-            Text("Time’s up")
-              .font(.system(.title, design: .rounded, weight: .semibold))
-              .foregroundStyle(Theme.due)
+            Text("Time’s up").font(.system(.title3, weight: .semibold))
+            Text("No one was contacted")
+              .font(.caption2)
+              .foregroundStyle(.secondary)
+              .multilineTextAlignment(.center)
           } else {
             Text(timerInterval: checkIn.startedAt...checkIn.endsAt, countsDown: true)
-              .font(.system(size: 44, weight: .medium, design: .rounded))
+              .font(.system(size: 36, weight: .medium))
               .monospacedDigit()
-              .minimumScaleFactor(0.5)
+              .tracking(-1)
               .lineLimit(1)
               .multilineTextAlignment(.center)
+            Text("until \(checkIn.endsAt.formatted(date: .omitted, time: .shortened))")
+              .font(.caption2)
+              .foregroundStyle(.secondary)
+              .lineLimit(1)
           }
-          Text(due ? "No one was contacted." : "Until \(checkIn.endsAt.formatted(date: .omitted, time: .shortened))")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
         }
+        .minimumScaleFactor(0.5)
         .accessibilityElement(children: .combine)
-        Button { model.endCheckIn() } label: { Text("I’m OK").frame(maxWidth: .infinity) }
-          .buttonStyle(.borderedProminent)
-          .tint(Theme.teal)
-          .foregroundStyle(.black)
+      }
+    }
+    .toolbar {
+      ToolbarItemGroup(placement: .bottomBar) {
         Button { model.extendCheckIn() } label: {
-          Text("Add \(CheckIn.extensionMinutes) Minutes").frame(maxWidth: .infinity)
+          Text("+\(CheckIn.extensionMinutes)").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
         }
-        Text(model.remindersAllowed
-             ? "Reminds only you. No one else is contacted."
-             : "Notifications are off, so your Watch can’t remind you. Keep this screen open or allow them in Settings.")
-          .font(.footnote)
-          .foregroundStyle(model.remindersAllowed ? Color.secondary : Theme.due)
-          .multilineTextAlignment(.center)
+        .accessibilityLabel("Add \(CheckIn.extensionMinutes) minutes")
+        ReminderNote()
+        Button { model.endCheckIn() } label: {
+          Image(systemName: "checkmark").foregroundStyle(Theme.ink)
+        }
+        .tint(Theme.teal)
+        .buttonStyle(.borderedProminent)
+        .accessibilityLabel("I’m OK, end check-in")
       }
     }
   }

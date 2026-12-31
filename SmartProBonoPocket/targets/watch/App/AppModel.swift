@@ -10,6 +10,7 @@ final class AppModel {
   enum Route: Hashable {
     case capture(UUID)
     case history
+    case kind(UUID)
     case checkIn
   }
 
@@ -70,6 +71,8 @@ final class AppModel {
   }
 
   // MARK: Captures
+
+  var today: [Capture] { captures.filter { Calendar.current.isDateInToday($0.capturedAt) } }
 
   func capture(_ id: UUID) -> Capture? { captures.first { $0.id == id } }
 

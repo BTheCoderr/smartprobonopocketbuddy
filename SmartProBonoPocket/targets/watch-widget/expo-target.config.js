@@ -6,5 +6,5 @@ module.exports = () => ({
   displayName: 'PocketBuddy',
   bundleIdentifier: '.watchkitapp.complication',
   deploymentTarget: '10.0',
-  colors: { $accent: { light: '#3FAE9D', dark: '#3FAE9D' }, $widgetBackground: { light: '#0B1720', dark: '#0B1720' } },
+  colors: { $accent: { light: '#58CDBB', dark: '#58CDBB' }, $widgetBackground: { light: '#0B1720', dark: '#0B1720' } },
 });
