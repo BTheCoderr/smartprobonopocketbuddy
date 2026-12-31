@@ -5,6 +5,21 @@ set -euo pipefail
 app=$1; out=$2; id=com.bferrell514.smartpocketbuddy
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
+started=$(date '+%Y-%m-%d %H:%M:%S')
+diagnose() {
+  status=$?
+  [ "$status" = 0 ] && return
+  set +e
+  echo "=== App running?"; xcrun simctl spawn booted launchctl list | grep "$id"
+  echo "=== Text on screen"
+  maestro hierarchy 2>/dev/null | grep -E '"(accessibilityText|text|title)" : "[^"]+"' | sort -u | cut -c1-200 | head -40
+  echo "=== Crash reports"
+  find ~/Library/Logs/DiagnosticReports -name 'SmartProBono*' -exec sh -c 'cp "$1" "$2"; head -c 6000 "$1"' _ {} "$out" \;
+  echo "=== App errors"
+  xcrun simctl spawn booted log show --start "$started" --style compact --predicate 'process == "SmartProBono" AND (messageType == error OR messageType == fault OR subsystem == "com.facebook.react.log")' | tail -40 | cut -c1-400
+  xcrun simctl io booted screenshot "$out/failure.png"
+}
+trap diagnose EXIT
 xcrun simctl install booted "$app"
 data=$(xcrun simctl get_app_container booted "$id" data)
 store="$data/Library/Application Support/$id/RCTAsyncLocalStorage_V1"
