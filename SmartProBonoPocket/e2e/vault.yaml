@@ -16,8 +16,8 @@ appId: com.bferrell514.smartpocketbuddy
 - assertVisible: "(?s).*MIGRATEDMARKER.*"
 - takeScreenshot: 03-migrated-report
 - tapOn: "Back to toolkit"
-- scrollUntilVisible: { element: "Workplace incident", direction: UP }
-- tapOn: "Workplace incident"
+- scrollUntilVisible: { element: "Workplace incident.{0,4}", direction: UP }
+- tapOn: "Workplace incident.{0,4}"
 - scrollUntilVisible: { element: "What happened?", centerElement: true }
 - tapOn: { text: "What happened?", index: 1 }
 - inputText: "SAVEDMARKER fictional note"
