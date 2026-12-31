@@ -20,6 +20,7 @@ export type RootStackParamList = {
   /** Carries an ID only. The screen reads the record itself, after the notes lock. */
   RecordDetail: { kind: 'note' | 'session'; id: string };
   Watch: undefined;
+  Backup: undefined;
 };
 
 export type TabParamList = {

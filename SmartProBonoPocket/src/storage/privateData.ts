@@ -61,6 +61,14 @@ function ask(title: string, detail: string, remove: () => Promise<void>): void {
   ]);
 }
 
+/** Starts a new store after the key is lost. Refuses while a key exists. */
+export async function resetPersonalAfterKeyLoss(): Promise<void> {
+  await sealed.reset(async () => {
+    if (await personalVault.status() !== 'missing') throw new Error('The key is not missing.');
+    await personalVault.destroy();
+  });
+}
+
 export async function erasePrivateData(): Promise<void> {
   if (Platform.OS === 'ios') await sealed.reset(personalVault.destroy);
 }

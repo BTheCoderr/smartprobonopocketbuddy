@@ -1,0 +1,44 @@
+# A fresh install with a new key: only the file and its password can bring the data back.
+appId: com.bferrell514.smartpocketbuddy
+---
+- launchApp
+- extendedWaitUntil: { visible: "Add a trusted contact.*", timeout: 60000 }
+- tapOn: "Settings.*"
+- scrollUntilVisible: { element: "Backup", centerElement: true }
+- tapOn: "Backup"
+- scrollUntilVisible: { element: "Choose a backup file" }
+- tapOn: "Choose a backup file"
+- extendedWaitUntil: { visible: "(?s).*SmartProBono-backup.*", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: backup-4-picker
+- tapOn: "(?s).*SmartProBono-backup.*"
+- extendedWaitUntil: { visible: "Password for this backup", timeout: 20000 }
+- waitForAnimationToEnd
+- tapOn: "Password for this backup"
+- inputText: "purple river 43"
+- scrollUntilVisible: { element: "Open backup" }
+- tapOn: "Open backup"
+- extendedWaitUntil: { visible: "That password does not open this backup.*", timeout: 30000 }
+- takeScreenshot: backup-5-wrong-password
+- tapOn: "Password for this backup"
+- eraseText
+- inputText: "purple river 42"
+- scrollUntilVisible: { element: "Open backup" }
+- tapOn: "Open backup"
+- extendedWaitUntil: { visible: "Restore this backup.", timeout: 30000 }
+- takeScreenshot: backup-6-confirm
+- tapOn: "Restore"
+- extendedWaitUntil: { visible: "Backup restored", timeout: 30000 }
+- takeScreenshot: backup-7-restored
+- tapOn: "OK"
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
+- waitForAnimationToEnd
+- assertNotVisible: "Add a trusted contact.*"
+- scrollUntilVisible: { element: "Incident toolkit.*", centerElement: true }
+- tapOn: "Incident toolkit.*"
+- scrollUntilVisible: { element: "Accident.*Saved.*" }
+- tapOn: "Accident.*Saved.*"
+- assertVisible: "(?s).*BACKUPNOTE.*"
+- takeScreenshot: backup-8-note

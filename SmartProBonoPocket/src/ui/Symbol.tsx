@@ -16,7 +16,7 @@ const SYMBOLS = {
   'map': 'map-outline', 'location': 'location-outline', 'location.fill': 'location', 'checkmark.circle.fill': 'checkmark-circle', 'circle': 'ellipse-outline',
   'note.text': 'document-text-outline', 'waveform': 'pulse-outline', 'video': 'videocam-outline', 'text.bubble': 'chatbubble-outline',
   'stethoscope': 'medkit-outline', 'exclamationmark.triangle': 'warning-outline', 'heart.text.square': 'heart-outline', 'applewatch': 'watch-outline',
-  'doc.richtext': 'document-outline', 'timer': 'timer-outline',
+  'doc.richtext': 'document-outline', 'timer': 'timer-outline', 'externaldrive': 'archive-outline', 'doc': 'document-outline',
 } as const satisfies Partial<Record<SymbolViewProps['name'], React.ComponentProps<typeof Ionicons>['name']>>;
 export type SymbolName = keyof typeof SYMBOLS;
 

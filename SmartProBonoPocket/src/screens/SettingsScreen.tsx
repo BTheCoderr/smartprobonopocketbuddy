@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useToast } from '../components/Toast';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompositeNavigationProp, useFocusEffect } from '@react-navigation/native';
@@ -159,6 +159,7 @@ export function SettingsScreen({ navigation }: Props) {
 
       <Section title="Privacy" footer="Notes, session history, contacts and Apple Watch recordings are encrypted on this iPhone. Recordings made on this iPhone are protected by iOS but not by that extra encryption. SmartProBono does not upload any of them.">
         <Row symbol="lock.fill" title="Notes lock and export" onPress={() => navigation.navigate('IncidentToolkit')} />
+        {Platform.OS === 'ios' && <Row symbol="externaldrive" title="Backup" onPress={() => navigation.navigate('Backup')} />}
         <Row symbol="trash" title="Delete all recordings" destructive onPress={handleDeleteRecordings} />
         <Row symbol="trash" title="Erase all app data" destructive onPress={handleEraseEverything} />
       </Section>

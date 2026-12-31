@@ -108,6 +108,12 @@ jobs:
         run: |
           xcrun simctl ui booted appearance light
           e2e/emergency-simulator.sh "$RUNNER_TEMP/app/SmartProBono.app" "$RUNNER_TEMP/emergency"
+      - name: Save a backup, erase the app and restore it
+        if: ${{ !cancelled() && steps.walk.outcome != 'skipped' }}
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+        run: e2e/backup-simulator.sh "$RUNNER_TEMP/app/SmartProBono.app" "$RUNNER_TEMP/backup"
       - name: Print small copies for reviewers without artifact access
         if: always()
         run: |
