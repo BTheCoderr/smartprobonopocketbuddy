@@ -6,6 +6,7 @@ import {
   clearRecordingRefsFromEvents,
   deleteAllEvents,
 } from '../storage/eventStorage';
+import { deleteAllWatchVoice } from '../features/watch';
 import { updateRecordingEventLink } from '../storage/recordingStorage';
 
 const RECORDINGS_KEY = '@smartpocketbuddy_recordings';
@@ -120,6 +121,7 @@ export async function deleteAllRecordings(): Promise<void> {
       // Continue if file already gone
     }
   }
+  await deleteAllWatchVoice();
   await AsyncStorage.setItem(RECORDINGS_KEY, '[]');
   await clearRecordingRefsFromEvents();
 }

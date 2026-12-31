@@ -12,6 +12,7 @@ import { FamilyHubScreen } from '../screens/FamilyHubScreen';
 import { ActiveScreen } from '../screens/ActiveScreen';
 import { DocumentReviewScreen } from '../screens/DocumentReviewScreen';
 import { IncidentToolkitScreen } from '../screens/IncidentToolkitScreen';
+import { WatchScreen } from '../screens/WatchScreen';
 import { HealthCheckScreen } from '../screens/HealthCheckScreen';
 import { colors } from '../theme/colors';
 
@@ -92,6 +93,11 @@ export function RootNavigator() {
           name="DocumentReview"
           component={DocumentReviewScreen}
           options={{ title: 'Document review' }}
+        />
+        <Stack.Screen
+          name="Watch"
+          component={WatchScreen}
+          options={{ title: 'Apple Watch' }}
         />
         <Stack.Screen
           name="HealthCheck"
