@@ -1,0 +1,14 @@
+# From an open notes screen: opens a saved note and exports it.
+appId: com.bferrell514.smartpocketbuddy
+---
+- tapOn: "Workplace incident.*Saved.*"
+- extendedWaitUntil: { visible: "Encrypted on this iPhone", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: light-23-note
+- scrollUntilVisible: { element: "Export as PDF" }
+- tapOn: "Export as PDF"
+- extendedWaitUntil: { visible: "Export as PDF\\?", timeout: 10000 }
+- tapOn: "Export"
+- extendedWaitUntil: { visible: ".*SmartProBono records.*", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: light-24-note-share

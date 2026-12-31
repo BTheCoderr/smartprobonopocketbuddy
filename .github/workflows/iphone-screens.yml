@@ -87,6 +87,15 @@ jobs:
         run: |
           xcrun simctl bootstatus "$UDID" -b
           e2e/screens-simulator.sh "$RUNNER_TEMP/app/SmartProBono.app" "$RUNNER_TEMP/shots"
+      - name: Check encrypted notes, then the locked, damaged and lost-key screens
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+        run: |
+          xcrun simctl ui booted appearance light
+          xcrun simctl ui booted content_size large
+          xcrun simctl uninstall booted com.bferrell514.smartpocketbuddy
+          e2e/vault-simulator.sh "$RUNNER_TEMP/app/SmartProBono.app" "$RUNNER_TEMP/vault"
+          e2e/notes-states-simulator.sh "$RUNNER_TEMP/shots"
       - name: Print small copies for reviewers without artifact access
         if: always()
         run: |

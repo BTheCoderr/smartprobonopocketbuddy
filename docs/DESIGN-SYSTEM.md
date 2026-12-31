@@ -15,4 +15,4 @@ Shared pieces live in `SmartProBonoPocket/src/ui`. Use them before writing new s
 - A PDF is unencrypted, so the app warns first, leaves session locations out unless chosen, and deletes its own copy after sharing and at the next launch.
 
 ## Checking screens
-The `iPhone screens` workflow builds the app, walks it with fictional data (`e2e/screens-simulator.sh`) and saves screenshots in light, dark and large text.
+The `iPhone screens` workflow builds the app, walks it with fictional data (`e2e/screens-simulator.sh`) and saves screenshots in light, dark and large text. It then runs the vault check and photographs the notes screen while locked, damaged and missing its key (`e2e/notes-states-simulator.sh`).

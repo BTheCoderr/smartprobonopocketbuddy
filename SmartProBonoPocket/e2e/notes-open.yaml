@@ -1,0 +1,11 @@
+# Opens the notes screen, checks for one expected text and takes a picture.
+appId: com.bferrell514.smartpocketbuddy
+---
+- launchApp
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
+- scrollUntilVisible: { element: "Incident toolkit, guided notes and practice", centerElement: true }
+- tapOn: "Incident toolkit, guided notes and practice"
+- extendedWaitUntil: { visible: "Document what matters.", timeout: 10000 }
+- scrollUntilVisible: { element: "${EXPECT}" }
+- waitForAnimationToEnd
+- takeScreenshot: ${NAME}
