@@ -6,7 +6,7 @@ module.exports = () => ({
   displayName: 'PocketBuddy',
   bundleIdentifier: '.watchkitapp',
   deploymentTarget: '10.0',
-  icon: '../../assets/icon.png',
+  icon: '../../assets/watch-icon.png',
   colors: { $accent: { light: '#3FAE9D', dark: '#3FAE9D' } },
   frameworks: ['SwiftUI', 'WatchConnectivity', 'AVFoundation', 'CoreLocation', 'UserNotifications', 'AppIntents'],
 });

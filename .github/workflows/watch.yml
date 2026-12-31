@@ -81,18 +81,29 @@ jobs:
           cache-dependency-path: SmartProBonoPocket/package-lock.json
       - run: npm ci
       - name: Prebuild and install pods
-        run: npx expo prebuild --platform ios --clean
+        run: |
+          npx expo prebuild --platform ios --clean --no-install
+          # Test this commit's JavaScript, never a downloaded update.
+          /usr/libexec/PlistBuddy -c 'Set :EXUpdatesEnabled false' ios/*/Supporting/Expo.plist
+          cd ios && pod install
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild -workspace ios/SmartProBono.xcworkspace -scheme SmartProBono -configuration Debug \
+          xcodebuild -workspace ios/SmartProBono.xcworkspace -scheme SmartProBono -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/ios-build \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
-            build 2>&1 | tee /tmp/build.log | grep -E "error:|BUILD"
+            CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
+            build 2>&1 | tee /tmp/build.log | grep -E "error:|\*\* BUILD"
       - name: Check the Watch app and complication are embedded
+        run: test -d /tmp/ios-build/Build/Products/Release-iphonesimulator/SmartProBono.app/Watch/PocketBuddyWatch.app/PlugIns/PocketBuddyComplication.appex
+      - name: Open the Apple Watch page in the simulator
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
         run: |
-          app=/tmp/ios-build/Build/Products/Debug-iphonesimulator/SmartProBono.app
-          test -d "$app/Watch/PocketBuddyWatch.app/PlugIns/PocketBuddyComplication.appex"
+          curl -fsSL -o /tmp/maestro.zip https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip
+          unzip -q /tmp/maestro.zip -d /tmp && export PATH="/tmp/maestro/bin:$PATH"
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print([d["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for d in v if d["name"].startswith("iPhone")][-1])')
+          xcrun simctl bootstatus "$udid" -b >/dev/null
+          e2e/watch-simulator.sh /tmp/ios-build/Build/Products/Release-iphonesimulator/SmartProBono.app /tmp/screens
       - name: Surface failures
         if: failure()
         run: grep -hE "error:|FAILED" /tmp/build.log | sort -u | head -30 | sed 's/^/::error::/'

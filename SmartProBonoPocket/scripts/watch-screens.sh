@@ -18,6 +18,10 @@ render() { # label, device type name, large text (YES/NO), screens...
     sleep 4
     xcrun simctl io "$device" screenshot "$out/$label-$screen.png" >/dev/null
   done
+  # With the app closed, the Watch shows its clock or app list, where the icon can be checked.
+  xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
+  sleep 3
+  xcrun simctl io "$device" screenshot "$out/$label-system.png" >/dev/null
   xcrun simctl delete "$device"
 }
 
