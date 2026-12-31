@@ -16,12 +16,14 @@ appId: com.bferrell514.smartpocketbuddy
 - assertVisible: "(?s).*MIGRATEDMARKER.*"
 - takeScreenshot: 03-migrated-report
 - tapOn: "Back to toolkit"
-- scrollUntilVisible: { element: "Workplace incident", direction: UP }
-- tapOn: "Workplace incident"
-- scrollUntilVisible: { element: "What happened?", centerElement: true }
-- tapOn: { text: "What happened?", index: 1 }
+- scrollUntilVisible: { element: "Workplace incident.{0,4}", direction: UP }
+- tapOn: "Workplace incident.{0,4}"
+- scrollUntilVisible: { element: "What happened.*uncertainty.*", centerElement: true }
+- tapOn: "What happened.*uncertainty.*"
 - inputText: "SAVEDMARKER fictional note"
-- hideKeyboard: { optional: true }
+# Tapping plain text closes the keyboard, which otherwise covers Save.
+- tapOn: "Follow-up or items to collect"
+- waitForAnimationToEnd
 - scrollUntilVisible: { element: "Save and review report" }
 - takeScreenshot: 04-editor
 - tapOn: "Save and review report"
