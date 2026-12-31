@@ -14,6 +14,7 @@ export type RootStackParamList = {
   };
   HealthCheck: undefined;
   IncidentToolkit: undefined;
+  DocumentReview: undefined;
 };
 
 export type TabParamList = {

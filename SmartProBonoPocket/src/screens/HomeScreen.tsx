@@ -328,6 +328,20 @@ export function HomeScreen({ navigation }: Props) {
       </TouchableOpacity>
       <TouchableOpacity
         style={[styles.familyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        onPress={() => navigation.navigate('DocumentReview')}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Document review"
+      >
+        <Ionicons name="scan-outline" size={26} color={theme.primaryAccent} style={{ marginRight: 12 }} />
+        <View style={styles.familyCardTextWrap}>
+          <Text style={[styles.familyCardTitle, { color: theme.text }]}>Document review</Text>
+          <Text style={[styles.familyCardSubtitle, { color: theme.textMuted }]}>Review notices and letters privately on your device.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={22} color={theme.primaryAccent} />
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.familyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
         onPress={() => navigation.navigate('FamilyHub')}
         activeOpacity={0.8}
         accessibilityRole="button"

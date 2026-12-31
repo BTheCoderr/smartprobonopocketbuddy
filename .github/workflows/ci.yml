@@ -38,8 +38,13 @@ jobs:
       - name: TypeScript
         run: npx tsc --noEmit
 
-      - name: Incident engine tests
+      - name: Incident and intelligence tests
         run: npm test
+
+      - name: Verify iOS local module discovery
+        run: |
+          npx --no-install expo-modules-autolinking resolve --platform apple --json > /tmp/pocketbuddy-autolinking.json
+          node -e "const d=require('/tmp/pocketbuddy-autolinking.json'); if(!d.modules.some(m=>m.packageName==='pocket-intelligence'&&m.modules.includes('PocketIntelligenceModule'))) throw Error('PocketIntelligence native module missing')"
 
   support-site:
     name: Support site build

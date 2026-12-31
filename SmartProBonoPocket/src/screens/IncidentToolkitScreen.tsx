@@ -8,6 +8,9 @@ import type { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
 import { blankDraft, createIncidentStore, INCIDENT_TYPES, LIMITS, reportText, type Draft, type Incident, type IncidentType } from '../features/incidents/model';
 
+import { ReviewPanel } from '../features/intelligence/ReviewPanel';
+import { incidentPreparation } from '../features/intelligence/review';
+
 const store = createIncidentStore(AsyncStorage);
 const kinds = Object.keys(INCIDENT_TYPES) as IncidentType[];
 type Editor = { draft: Draft; original: Incident | null; practice: boolean };
@@ -111,6 +114,18 @@ export function IncidentToolkitScreen({ navigation }: NativeStackScreenProps<Roo
               <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Saved on this device</Text>
               <Text selectable style={[styles.body, { color: theme.text }]}>{reportText(editor.original)}</Text>
             </View>
+            <View style={[styles.card, card]}>
+              <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Preparation checklist</Text>
+              {incidentPreparation(editor.original).map(item => <View key={item.label} style={styles.line}>
+                <Ionicons name={item.entered ? 'checkmark-circle-outline' : 'ellipse-outline'} size={20} color={theme.primaryAccent}/>
+                <View style={styles.grow}>
+                  <Text style={[styles.kindTitle, { color: theme.text }]}>{item.label} • {item.entered ? 'Entered' : 'Not entered'}</Text>
+                  {!item.entered && <Text style={[styles.caption, { color: theme.textMuted }]}>{item.prompt}</Text>}
+                </View>
+              </View>)}
+              <Text style={[styles.caption, { color: theme.textMuted }]}>This checks only which fields have text, not the accuracy or legal sufficiency of your notes.</Text>
+            </View>
+            <ReviewPanel source={[editor.original.when, editor.original.where, editor.original.account, editor.original.followUp].filter(Boolean).join('\n')} task="incident"/>
             <Text style={[styles.body, { color: theme.textMuted }]}>Review personal details before sharing. Other apps may keep a copy.</Text>
             {action('Share report text', () => void share(editor.original!), true, busy)}
             {action('Edit notes', () => setPreview(false), false, busy)}

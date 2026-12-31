@@ -10,6 +10,7 @@ import { SetupContactScreen } from '../screens/SetupContactScreen';
 import { KidScheduleScreen } from '../screens/KidScheduleScreen';
 import { FamilyHubScreen } from '../screens/FamilyHubScreen';
 import { ActiveScreen } from '../screens/ActiveScreen';
+import { DocumentReviewScreen } from '../screens/DocumentReviewScreen';
 import { IncidentToolkitScreen } from '../screens/IncidentToolkitScreen';
 import { HealthCheckScreen } from '../screens/HealthCheckScreen';
 import { colors } from '../theme/colors';
@@ -86,6 +87,11 @@ export function RootNavigator() {
           name="IncidentToolkit"
           component={IncidentToolkitScreen}
           options={{ title: 'Incident toolkit' }}
+        />
+        <Stack.Screen
+          name="DocumentReview"
+          component={DocumentReviewScreen}
+          options={{ title: 'Document review' }}
         />
         <Stack.Screen
           name="HealthCheck"

@@ -1,0 +1,6 @@
+{
+  "name": "pocket-intelligence",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-only PocketBuddy document review bridge"
+}
