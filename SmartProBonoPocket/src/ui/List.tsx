@@ -27,6 +27,7 @@ export function Section({ title, footer, children }: { title?: string; footer?: 
 type RowProps = {
   title: string;
   subtitle?: string;
+  subtitleLines?: number;
   value?: string;
   symbol?: SymbolName;
   onPress?: () => void;
@@ -39,7 +40,7 @@ type RowProps = {
   selected?: boolean;
   chevron?: boolean;
 };
-export function Row({ title, subtitle, value, symbol, onPress, label, destructive, disabled, busy, selected, chevron = !!onPress && !destructive }: RowProps) {
+export function Row({ title, subtitle, subtitleLines, value, symbol, onPress, label, destructive, disabled, busy, selected, chevron = !!onPress && !destructive }: RowProps) {
   const theme = useTheme();
   const color = destructive ? theme.error : theme.text;
   // At accessibility text sizes the value moves under the title, as in iOS Settings.
@@ -49,7 +50,7 @@ export function Row({ title, subtitle, value, symbol, onPress, label, destructiv
     {symbol && <View style={styles.symbol}><Symbol name={symbol} color={destructive ? theme.error : theme.primaryAccent} /></View>}
     <View style={styles.text}>
       <Text style={[styles.rowTitle, { color }]}>{title}</Text>
-      {!!subtitle && <Text style={[styles.subtitle, { color: theme.textMuted }]}>{subtitle}</Text>}
+      {!!subtitle && <Text numberOfLines={subtitleLines} style={[styles.subtitle, { color: theme.textMuted }]}>{subtitle}</Text>}
       {!!value && stacked && <Text style={[styles.subtitle, { color: theme.textMuted }]}>{value}</Text>}
     </View>
     {!!value && !stacked && <Text style={[styles.value, { color: theme.textMuted }]}>{value}</Text>}

@@ -132,7 +132,7 @@ export function HistoryScreen({ navigation }: Props) {
     </View>
   );
   const row = (item: TimelineItem) => (
-    <Row key={item.key} title={item.title} value={timeOf(item.at)}
+    <Row key={item.key} subtitleLines={2} title={item.title} value={timeOf(item.at)}
       symbol={item.kind === 'note' ? 'note.text' : SESSION_SYMBOLS[item.session.scenario] ?? 'shield.lefthalf.filled'}
       subtitle={item.kind === 'note' ? noteExcerpt(item.note) : sessionFacts(item.session).join(', ') || 'No recording or location'}
       selected={selected ? selected.has(item.key) : undefined} disabled={busy} onPress={() => open(item)} />

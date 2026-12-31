@@ -164,7 +164,7 @@ export function OnboardingScreen({ navigation }: Props) {
         {step === 0 && (
           <View style={styles.stepContent}>
             <Image source={require('../../assets/splash-icon.png')} style={styles.logo} resizeMode="contain" accessible={false} />
-            <Text style={[styles.title, { color: theme.text }]}>SmartProBono</Text>
+            <Text maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>SmartProBono</Text>
             <Text style={[styles.titleSmall, { color: theme.text }]}>Get set up in minutes</Text>
             <Text style={[styles.body, { color: theme.textMuted }]}>
               Set up the safety tools you want to use. You can document an incident without enabling recording, location or contacts.
@@ -174,7 +174,7 @@ export function OnboardingScreen({ navigation }: Props) {
 
         {step === 1 && (
           <View style={styles.stepContent}>
-            <Text style={[styles.title, { color: theme.text }]}>Emergency contact</Text>
+            <Text maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>Emergency contact</Text>
             <Text style={[styles.body, { color: theme.textMuted }]}>
               Safety Mode can open a message with a map link for you to send to your trusted contact.
             </Text>
@@ -205,7 +205,7 @@ export function OnboardingScreen({ navigation }: Props) {
 
         {step === 2 && (
           <View style={styles.stepContent}>
-            <Text style={[styles.title, { color: theme.text }]}>Recording</Text>
+            <Text maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>Recording</Text>
             <Text style={[styles.body, { color: theme.textMuted }]}>{DISCLOSURE_TEXT}</Text>
             <TouchableOpacity onPress={openLearnMore} style={styles.learnMore}>
               <Text style={[styles.learnMoreText, { color: theme.primaryAccent }]}>Learn more</Text>
@@ -219,7 +219,7 @@ export function OnboardingScreen({ navigation }: Props) {
 
         {step === 3 && (
           <View style={styles.stepContent}>
-            <Text style={[styles.title, { color: theme.text }]}>Location access</Text>
+            <Text maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>Location access</Text>
             <Text style={[styles.body, { color: theme.textMuted }]}>
               Location access lets you prepare a map link to share when you use Safety Mode.
             </Text>
@@ -239,7 +239,7 @@ export function OnboardingScreen({ navigation }: Props) {
 
         {step === 4 && (
           <View style={styles.stepContent}>
-            <Text style={[styles.title, { color: theme.text }]}>You're all set</Text>
+            <Text maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>You're all set</Text>
             <Text style={[styles.body, { color: theme.textMuted }]}>
               From Home, start a safety session or use the incident toolkit. Check that any message you choose to send is delivered.
             </Text>

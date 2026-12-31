@@ -44,6 +44,18 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: "Record, tab.*"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-10-record
+# Twice, because the save buttons used to stay disabled after the first recording.
+- repeat:
+    times: 2
+    commands:
+      - tapOn: "Record, tab.*"
+      - tapOn: "Start audio recording"
+      - extendedWaitUntil: { visible: "Recording audio", timeout: 10000 }
+      - takeScreenshot: ${THEME}-10b-recording
+      - tapOn: "Stop recording"
+      - extendedWaitUntil: { visible: "Recording complete", timeout: 15000 }
+      - tapOn: { text: "Save \\(local\\)", enabled: true }
+      - extendedWaitUntil: { notVisible: "Recording complete", timeout: 15000 }
 - tapOn: "Home.*"
 - scrollUntilVisible: { element: "Family and Kid Track.*" }
 - tapOn: "Family and Kid Track.*"

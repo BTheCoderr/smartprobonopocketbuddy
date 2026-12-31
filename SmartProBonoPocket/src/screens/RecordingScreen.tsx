@@ -40,7 +40,9 @@ import { getEmergencyContact } from '../storage/contactStorage';
 import { getAutoShare, getPresetMode, type PresetMode } from '../storage/settingsStorage';
 import { getRecordingScenarioForCurrentSession, getSessionSnapshot } from '../services/sessionService';
 import { getMimeForUri, isVideoUri } from '../utils/media';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
+import { haptics } from '../ui/haptics';
 import { AsyncButton } from '../components/AsyncButton';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -69,6 +71,7 @@ type Props = { navigation: RecordingNav; route: RecordingRoute };
 export function RecordingScreen({ navigation, route }: Props) {
   const scenario = route.params?.scenario ?? getRecordingScenarioForCurrentSession();
   const toast = useToast();
+  const insets = useSafeAreaInsets();
   const [preset, setPreset] = useState<PresetMode>('audio');
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
@@ -339,9 +342,10 @@ export function RecordingScreen({ navigation, route }: Props) {
         (scenario ?? 'other') as ScenarioType
       );
       await linkRecordingToSessionEvent(destUri, eventId);
+      setSaving(false); // This tab stays mounted, so the next recording needs working buttons.
       setShowActions(false);
       setTempUri(null);
-      toast.show({ type: 'success', message: 'Recording saved and added to history.' });
+      toast.show({ type: 'success', message: 'Recording saved and added to your timeline.' });
       navigation.goBack();
     } catch (e) {
       setSaving(false);
@@ -377,6 +381,7 @@ export function RecordingScreen({ navigation, route }: Props) {
           dialogTitle: `Share to ${contactName}`,
         });
       }
+      setSaving(false); // This tab stays mounted, so the next recording needs working buttons.
       setShowActions(false);
       setTempUri(null);
       navigation.goBack();
@@ -409,6 +414,7 @@ export function RecordingScreen({ navigation, route }: Props) {
       if (canShare) {
         await Sharing.shareAsync(destUri, { mimeType: getMimeType() });
       }
+      setSaving(false); // This tab stays mounted, so the next recording needs working buttons.
       setShowActions(false);
       setTempUri(null);
       navigation.goBack();
@@ -419,7 +425,6 @@ export function RecordingScreen({ navigation, route }: Props) {
   };
 
   const handleDelete = () => {
-    setSaving(true);
     setShowActions(false);
     setTempUri(null);
     navigation.goBack();
@@ -488,7 +493,7 @@ export function RecordingScreen({ navigation, route }: Props) {
           </TouchableOpacity>
         )}
         <View style={[styles.videoOverlay, { zIndex: 10 }]} pointerEvents="box-none">
-          <Text style={[styles.disclaimer, { color: theme.textMuted }]}>
+          <Text style={[styles.disclaimer, { color: '#fff' }]}>
             {RECORDING_DISCLAIMER}
           </Text>
           {!videoRecording ? (
@@ -568,54 +573,28 @@ export function RecordingScreen({ navigation, route }: Props) {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <View style={[styles.modeBadgeInline, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.modeBadgeTextInline, { color: theme.textMuted }]}>{modeLabel}</Text>
+    <View style={[styles.audio, { backgroundColor: theme.background, paddingTop: insets.top + 20 }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>Record</Text>
+      <View style={styles.audioCenter}>
+        <Text maxFontSizeMultiplier={1.4} style={[styles.clock, { color: isRecording ? theme.text : theme.textMuted }]}>{formatTime(duration)}</Text>
+        <Text accessibilityLiveRegion="polite" style={[styles.audioStatus, { color: theme.textMuted }]}>{stopping ? 'Finishing your recording' : isRecording ? 'Recording audio' : 'Audio stays on this iPhone unless you share it.'}</Text>
       </View>
-      <Text style={[styles.disclaimer, { color: theme.textMuted }]}>
-        {RECORDING_DISCLAIMER}
-      </Text>
-
-      {!isRecording && !showActions && (
-        <TouchableOpacity
-          style={[styles.startButton, { backgroundColor: theme.primaryAccent }]}
-          onPress={startRecording}
-        >
-          <Text style={[styles.startButtonText, { color: theme.onPrimary }]}>
-            {modeLabel === 'Audio' ? 'Start Audio Recording' : 'Start Recording'}
-          </Text>
-        </TouchableOpacity>
-      )}
-
-      {isRecording && (
-        <>
-          <View style={[styles.indicator, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <View style={[styles.dot, { backgroundColor: theme.primaryAccent }]} />
-            <Text style={[styles.timer, { color: theme.text }]}>{formatTime(duration)}</Text>
-          </View>
-          <Text style={[styles.recordingHint, { color: theme.textMuted }]}>
-            Recording audio… Tap Stop when finished.
-          </Text>
+      {!showActions && (
+        <View style={styles.audioControls}>
           <TouchableOpacity
-            style={[styles.stopButton, styles.stopButtonRed]}
-            onPress={stopRecording}
+            accessibilityRole="button"
+            accessibilityLabel={isRecording ? 'Stop recording' : 'Start audio recording'}
+            accessibilityState={{ busy: stopping }}
+            style={[styles.shutter, { borderColor: theme.textMuted }]}
+            onPress={() => { haptics.press(); void (isRecording ? stopRecording() : startRecording()); }}
             disabled={stopping}
           >
-            {stopping ? (
-              <ActivityIndicator color="#fff" size="small" />
-            ) : (
-              <Text style={[styles.stopButtonText, { color: '#fff' }]}>Stop</Text>
-            )}
+            {stopping ? <ActivityIndicator color={theme.text} /> : <View style={[isRecording ? styles.shutterStop : styles.shutterStart, { backgroundColor: theme.recordingDot }]} />}
           </TouchableOpacity>
-        </>
+          <Text style={[styles.audioLabel, { color: theme.text }]}>{stopping ? 'Finishing' : isRecording ? 'Stop' : 'Start recording'}</Text>
+          <Text style={[styles.law, { color: theme.textMuted }]}>{RECORDING_DISCLAIMER}</Text>
+        </View>
       )}
-
-      <TouchableOpacity
-        style={[styles.backButton, { borderColor: theme.border, backgroundColor: theme.surface }]}
-        onPress={() => navigation.goBack()}
-      >
-        <Text style={[styles.backButtonText, { color: theme.text }]}>Go back</Text>
-      </TouchableOpacity>
 
       <Modal visible={showActions} transparent animationType="fade">
         <View style={styles.modalOverlay}>
@@ -669,15 +648,17 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   modeBadgeText: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  modeBadgeInline: {
-    alignSelf: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 12,
-  },
-  modeBadgeTextInline: { fontSize: 14, fontWeight: '600' },
+  audio: { flex: 1, paddingHorizontal: 24, paddingBottom: 24 },
+  title: { fontSize: 34, fontWeight: '700', letterSpacing: -0.6 },
+  audioCenter: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  clock: { fontSize: 72, fontWeight: '200', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  audioStatus: { fontSize: 17, lineHeight: 23, textAlign: 'center' },
+  audioControls: { alignItems: 'center', gap: 12 },
+  audioLabel: { fontSize: 17, fontWeight: '600' },
+  law: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  shutter: { width: 84, height: 84, borderRadius: 42, borderWidth: 4, alignItems: 'center', justifyContent: 'center' },
+  shutterStart: { width: 66, height: 66, borderRadius: 33 },
+  shutterStop: { width: 32, height: 32, borderRadius: 8 },
   videoOverlay: {
     position: 'absolute',
     bottom: 0,
@@ -716,7 +697,6 @@ const styles = StyleSheet.create({
   },
   dot: { width: 10, height: 10, borderRadius: 5 },
   timer: { fontSize: 24, fontWeight: '500' },
-  recordingHint: { fontSize: 14, textAlign: 'center', marginBottom: 12 },
   stopButton: {
     borderWidth: 1,
     borderRadius: 18,

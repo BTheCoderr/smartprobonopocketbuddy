@@ -12,6 +12,8 @@ appId: com.bferrell514.smartpocketbuddy
 - extendedWaitUntil: { visible: "End Travel Mode", timeout: 30000 }
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-14-active
+- swipe: { start: "1%, 50%", end: "90%, 50%" }
+- assertVisible: "End Travel Mode"
 - tapOn: "End Travel Mode"
 - extendedWaitUntil: { visible: "How can we help.*", timeout: 30000 }
 - tapOn: "Timeline.*"

@@ -49,6 +49,8 @@ import {
 import type { RoutePoint } from '../types/session';
 import { trackError } from '../lib/analytics';
 import { colors } from '../theme/colors';
+import { ActiveLayout } from '../ui/ActiveLayout';
+import { Button } from '../components/Button';
 import { AsyncButton } from '../components/AsyncButton';
 
 const CHECKLIST = [
@@ -465,45 +467,35 @@ function TravelActiveSession({ navigation, route }: Props) {
     if (!permission.granted) {
       return (
         <View style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center' }]}>
-          <Text style={[styles.recordingHint, { color: theme.text }]}>Camera access is needed for Travel Mode video.</Text>
-          <TouchableOpacity
-            style={[styles.endButton, { backgroundColor: theme.primaryAccent, marginTop: 20 }]}
-            onPress={() => requestPermission()}
-          >
-            <Text style={[styles.endButtonText, { color: theme.onPrimary }]}>Allow camera</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.modalButton, { borderColor: theme.border, marginTop: 16 }]}
-            onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] })}
-          >
-            <Text style={[styles.modalButtonTextAlt, { color: theme.text }]}>Go back</Text>
-          </TouchableOpacity>
+          <Text style={[styles.permission, { color: theme.text }]}>Camera access is needed for Travel Mode video.</Text>
+          <Button title="Allow camera" onPress={() => void requestPermission()} />
+          <Button title="Go back" variant="ghost" onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] })} />
         </View>
       );
     }
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <View
-        style={[
-          styles.indicatorRow,
-          {
-            backgroundColor: theme.surface,
-            borderColor: recordingActive ? theme.primaryAccent : theme.border,
-            borderWidth: recordingActive ? 2 : 1,
-          },
-        ]}
+    <>
+      <ActiveLayout
+        time={formatTime(elapsedSec)}
+        status={recordingActive ? 'Recording video' : 'Not recording'}
+        recording={recordingActive}
+        onRetryRecording={travelRecordingEnabled && recordingFailed ? () => {
+          videoStartedRef.current = false;
+          setRecordingFailed(false);
+          void startTravelVideo();
+        } : undefined}
+        points={liveSession ? liveSession.pointCount : null}
+        position={liveSession?.lastPoint}
+        arrival={arrivalCheckMinutes ? formatTime(arrivalRemainingSec) : null}
+        guidance={calmGuidanceEnabled ? { steps: TRAVEL_CHECKLIST, script: TRAVEL_SCRIPT } : null}
+        endTitle="End Travel Mode"
+        ending={ending || stopping}
+        onEnd={() => void handleEnd()}
       >
-        {recordingActive && (
-          <View style={[styles.recDot, { backgroundColor: theme.recordingDot }]} />
-        )}
-        <Text style={[styles.timer, { color: theme.text }]}>{formatTime(elapsedSec)}</Text>
-      </View>
-
-      <View style={[styles.cameraWrap, { borderColor: theme.border, backgroundColor: theme.surface }]}>
         {travelRecordingEnabled ? (
-          <>
+          <View style={styles.cameraWrap}>
             <CameraView
               ref={cameraRef}
               style={styles.cameraPreview}
@@ -515,84 +507,17 @@ function TravelActiveSession({ navigation, route }: Props) {
             />
             {!videoRecording && (
               <TouchableOpacity
-                style={[styles.flipCam, { backgroundColor: 'rgba(0,0,0,0.55)' }]}
+                style={styles.flipCam}
+                accessibilityRole="button"
+                accessibilityLabel="Switch camera"
                 onPress={() => setCameraFacing((f) => (f === 'back' ? 'front' : 'back'))}
               >
                 <Ionicons name="camera-reverse-outline" size={22} color="#fff" />
               </TouchableOpacity>
             )}
-          </>
-        ) : null}
-      </View>
-
-      {travelRecordingEnabled && recordingActive && (
-        <Text style={[styles.recordingHint, { color: theme.textMuted }]}>
-          Recording video… Tap End Travel Mode when you&apos;re done.
-        </Text>
-      )}
-      {travelRecordingEnabled && recordingFailed && (
-        <TouchableOpacity
-          style={[styles.retryButton, { backgroundColor: theme.surface, borderColor: theme.primaryAccent }]}
-          onPress={() => {
-            videoStartedRef.current = false;
-            setRecordingFailed(false);
-            void startTravelVideo();
-          }}
-        >
-          <Text style={[styles.retryText, { color: theme.primaryAccent }]}>
-            Recording didn&apos;t start — tap to try again
-          </Text>
-        </TouchableOpacity>
-      )}
-
-      {liveSession && (
-        <Text style={[styles.liveHint, { color: theme.textMuted }]} numberOfLines={2}>
-          Live tracking · {liveSession.pointCount} point{liveSession.pointCount === 1 ? '' : 's'}
-          {liveSession.lastPoint
-            ? ` · ${liveSession.lastPoint.lat.toFixed(4)}, ${liveSession.lastPoint.lng.toFixed(4)}`
-            : ''}
-        </Text>
-      )}
-
-      {arrivalCheckMinutes ? (
-        <Text style={[styles.liveHint, { color: theme.textMuted }]} numberOfLines={1}>
-          Arrival check in {formatTime(arrivalRemainingSec)}
-        </Text>
-      ) : null}
-
-      {calmGuidanceEnabled ? (
-        <View style={styles.checklistContainer}>
-          <Text style={[styles.checklistTitle, { color: theme.textMuted }]}>Stay calm</Text>
-          {TRAVEL_CHECKLIST.map((item, i) => (
-            <View
-              key={i}
-              style={[styles.checklistItem, { backgroundColor: theme.surface, borderColor: theme.border }]}
-            >
-              <Text style={[styles.checklistText, { color: theme.text }]}>{item}</Text>
-            </View>
-          ))}
-          <View
-            style={[styles.scriptCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          >
-            <Text style={[styles.scriptLabel, { color: theme.textMuted }]}>You can say:</Text>
-            <Text style={[styles.scriptText, { color: theme.text }]}>{TRAVEL_SCRIPT}</Text>
           </View>
-        </View>
-      ) : null}
-
-      <TouchableOpacity
-        style={[styles.endButton, { backgroundColor: theme.primaryAccent }]}
-        onPress={handleEnd}
-        disabled={ending || stopping}
-        accessibilityRole="button"
-        accessibilityLabel="End Travel Mode"
-      >
-        {ending || stopping ? (
-          <ActivityIndicator color={theme.onPrimary} />
-        ) : (
-          <Text style={[styles.endButtonText, { color: theme.onPrimary }]}>End Travel Mode</Text>
-        )}
-      </TouchableOpacity>
+        ) : null}
+      </ActiveLayout>
 
       <Modal visible={showShareModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
@@ -645,7 +570,7 @@ function TravelActiveSession({ navigation, route }: Props) {
           </View>
         </View>
       </Modal>
-    </View>
+    </>
   );
 }
 
@@ -1009,84 +934,19 @@ function SafetyActiveSession({ navigation, route }: Props) {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <View
-        style={[
-          styles.indicatorRow,
-          {
-            backgroundColor: theme.surface,
-            borderColor: recordingActive ? theme.primaryAccent : theme.border,
-            borderWidth: recordingActive ? 2 : 1,
-          },
-        ]}
-      >
-        {recordingEnabled && recordingActive && (
-          <View style={[styles.recDot, { backgroundColor: theme.recordingDot }]} />
-        )}
-        <Text style={[styles.timer, { color: theme.text }]}>{formatTime(elapsedSec)}</Text>
-      </View>
-      {recordingEnabled && recordingActive && (
-        <Text style={[styles.recordingHint, { color: theme.textMuted }]}>
-          {isKidTrack
-            ? 'Recording… Tap End Kid Track when you&apos;re done.'
-            : 'Recording… Tap End Safety Mode when you&apos;re done.'}
-        </Text>
-      )}
-      {recordingEnabled && recordingFailed && (
-        <TouchableOpacity
-          style={[styles.retryButton, { backgroundColor: theme.surface, borderColor: theme.primaryAccent }]}
-          onPress={startSafetyRecording}
-        >
-          <Text style={[styles.retryText, { color: theme.primaryAccent }]}>
-            Recording didn&apos;t start — tap here to try again
-          </Text>
-        </TouchableOpacity>
-      )}
-
-      {liveSession && (
-        <Text style={[styles.liveHint, { color: theme.textMuted }]} numberOfLines={2}>
-          Live tracking · {liveSession.pointCount} point{liveSession.pointCount === 1 ? '' : 's'}
-          {liveSession.lastPoint
-            ? ` · ${liveSession.lastPoint.lat.toFixed(4)}, ${liveSession.lastPoint.lng.toFixed(4)}`
-            : ''}
-        </Text>
-      )}
-
-      {calmGuidanceEnabled ? (
-        <View style={styles.checklistContainer}>
-          <Text style={[styles.checklistTitle, { color: theme.textMuted }]}>Stay calm</Text>
-          {CHECKLIST.map((item, i) => (
-            <View
-              key={i}
-              style={[styles.checklistItem, { backgroundColor: theme.surface, borderColor: theme.border }]}
-            >
-              <Text style={[styles.checklistText, { color: theme.text }]}>{item}</Text>
-            </View>
-          ))}
-          <View
-            style={[styles.scriptCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          >
-            <Text style={[styles.scriptLabel, { color: theme.textMuted }]}>You can say:</Text>
-            <Text style={[styles.scriptText, { color: theme.text }]}>{DEESCALATION_SCRIPT}</Text>
-          </View>
-        </View>
-      ) : null}
-
-      <TouchableOpacity
-        style={[styles.endButton, { backgroundColor: theme.primaryAccent }]}
-        onPress={handleEnd}
-        disabled={ending}
-        accessibilityRole="button"
-        accessibilityLabel={isKidTrack ? 'End Kid Track' : 'End Safety Mode'}
-      >
-        {ending ? (
-          <ActivityIndicator color={theme.onPrimary} />
-        ) : (
-          <Text style={[styles.endButtonText, { color: theme.onPrimary }]}>
-            {isKidTrack ? 'End Kid Track' : 'End Safety Mode'}
-          </Text>
-        )}
-      </TouchableOpacity>
+    <>
+      <ActiveLayout
+        time={formatTime(elapsedSec)}
+        status={recordingEnabled && recordingActive ? 'Recording audio' : 'Not recording'}
+        recording={recordingEnabled && recordingActive}
+        onRetryRecording={recordingEnabled && recordingFailed ? () => void startSafetyRecording() : undefined}
+        points={liveSession ? liveSession.pointCount : null}
+        position={liveSession?.lastPoint}
+        guidance={calmGuidanceEnabled ? { steps: CHECKLIST, script: DEESCALATION_SCRIPT } : null}
+        endTitle={isKidTrack ? 'End Kid Track' : 'End Safety Mode'}
+        ending={ending}
+        onEnd={() => void handleEnd()}
+      />
 
       <Modal visible={showShareModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
@@ -1139,7 +999,7 @@ function SafetyActiveSession({ navigation, route }: Props) {
           </View>
         </View>
       </Modal>
-    </View>
+    </>
   );
 }
 
@@ -1152,88 +1012,11 @@ export function ActiveScreen(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, justifyContent: 'space-between', paddingBottom: 48 },
-  cameraWrap: {
-    height: CAMERA_PREVIEW_HEIGHT,
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: 'hidden',
-    marginBottom: 8,
-  },
+  container: { flex: 1, padding: 24, gap: 12 },
+  permission: { fontSize: 17, lineHeight: 23, textAlign: 'center', marginBottom: 12 },
+  cameraWrap: { height: CAMERA_PREVIEW_HEIGHT, borderRadius: 18, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#000000' },
   cameraPreview: { flex: 1, width: '100%' },
-  flipCam: {
-    position: 'absolute',
-    right: 12,
-    top: 12,
-    padding: 8,
-    borderRadius: 20,
-  },
-  indicatorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    paddingVertical: 20,
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  recDot: { width: 6, height: 6, borderRadius: 3 },
-  timer: { fontSize: 28, fontWeight: '600' },
-  recordingHint: { fontSize: 14, textAlign: 'center', marginTop: 8 },
-  retryButton: {
-    marginTop: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 2,
-    alignItems: 'center',
-  },
-  retryText: { fontSize: 15, fontWeight: '600' },
-  liveHint: { fontSize: 13, textAlign: 'center', marginTop: 10, paddingHorizontal: 8 },
-  checklistContainer: { flex: 1, justifyContent: 'center', marginVertical: 24 },
-  checklistTitle: { fontSize: 14, marginBottom: 16, textAlign: 'center' },
-  checklistItem: {
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  checklistText: { fontSize: 17, fontWeight: '500' },
-  scriptCard: {
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginTop: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  scriptLabel: { fontSize: 13, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
-  scriptText: { fontSize: 16, lineHeight: 24, fontStyle: 'italic' },
-  endButton: {
-    paddingVertical: 20,
-    borderRadius: 16,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  endButtonText: { color: '#FFFFFF', fontSize: 18, fontWeight: '600' },
+  flipCam: { position: 'absolute', right: 12, top: 12, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',

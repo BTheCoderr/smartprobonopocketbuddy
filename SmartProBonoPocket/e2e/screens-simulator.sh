@@ -7,9 +7,12 @@ here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 marker=$(mktemp)
 xcrun simctl install booted "$app"
-xcrun simctl privacy booted grant location "$id"
 xcrun simctl location booted set 41.8240,-71.4128
 xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
+# Sets permissions and fictional data. Erasing the app resets both.
+seed() {
+xcrun simctl privacy booted grant location "$id"
+xcrun simctl privacy booted grant microphone "$id"
 data=$(xcrun simctl get_app_container booted "$id" data)
 store="$data/Library/Application Support/$id/RCTAsyncLocalStorage_V1"
 mkdir -p "$store" "$data/Documents"
@@ -35,6 +38,8 @@ require('fs').writeFileSync(process.argv[2], JSON.stringify({
   '@smartpocketbuddy_has_seen_recording_disclosure': 'true',
 }));
 JS
+}
+seed
 # Copy each exported PDF while the share sheet is open; the app deletes its own copy afterwards.
 ( while true; do find "$data/Library/Caches/records-export" -name '*.pdf' -exec cp {} "$out/export.pdf" \; 2>/dev/null || true; sleep 0.3; done ) & watcher=$!
 # Maestro 2 keeps screenshots in its own results folder instead of the working directory.
@@ -52,6 +57,10 @@ done
 [ -s export.pdf ] || { echo "FAIL: no PDF was exported"; exit 1; }
 if find "$data/Library/Caches/records-export" "$data/Library/Caches/Print" -name '*.pdf' 2>/dev/null | grep .; then echo "FAIL: an unencrypted PDF was left behind"; exit 1; fi
 echo "PASS: PDF exported and the app's copy deleted"
+maestro test -e THEME=dark-normal "$here/session.yaml"
+# The welcome check erased the app, so restore the fictional data.
+xcrun simctl terminate booted "$id" || true
+seed
 xcrun simctl ui booted content_size accessibility-large
 maestro test -e THEME=dark "$here/session.yaml"
 sips -s format png export.pdf --out pdf-page.png >/dev/null

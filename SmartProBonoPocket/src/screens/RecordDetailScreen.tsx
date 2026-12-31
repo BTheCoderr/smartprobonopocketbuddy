@@ -150,7 +150,7 @@ function SessionBody({ session, at, busy, reload }: { session: SafetyEvent; at: 
   return <>
     <Section title="Saved by this device" footer="From the device clock and location, which can be wrong.">
       <Row title="Type" value={sessionType(session)} />
-      <Row title="Session saved" value={fullDate(at)} />
+      <Row title="Saved" value={fullDate(at)} />
       {points > 0 && <Row title="Location points" value={String(points)} />}
       {session.locationLink && <Row symbol="map" title="Open location in Maps" onPress={() => void Linking.openURL(session.locationLink!).catch(() => Alert.alert('Could not open the map'))} />}
       <Row symbol="pencil" title="Rename session" chevron={false} disabled={busy} onPress={rename} />

@@ -82,7 +82,12 @@ export function RootNavigator() {
         <Stack.Screen
           name="Active"
           component={ActiveScreen}
-          options={{ title: 'Safety Mode', headerBackVisible: false }}
+          options={({ route }) => ({
+            title: { safety: 'Safety Mode', travel: 'Travel Mode', kid_track: 'Kid Track' }[route.params?.sessionMode ?? 'safety'],
+            headerBackVisible: false,
+            // Leaving this screen discards the session, so a stray swipe must not do it.
+            gestureEnabled: false,
+          })}
         />
         <Stack.Screen
           name="StartSession"
