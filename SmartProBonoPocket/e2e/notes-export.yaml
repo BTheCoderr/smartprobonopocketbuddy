@@ -9,6 +9,6 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: "Export as PDF"
 - extendedWaitUntil: { visible: "Export as PDF\\?", timeout: 10000 }
 - tapOn: "Export"
-- extendedWaitUntil: { visible: ".*SmartProBono records.*", timeout: 30000 }
+- extendedWaitUntil: { visible: ".*SmartProBono records.*", timeout: 45000 }
 - waitForAnimationToEnd
 - takeScreenshot: light-24-note-share

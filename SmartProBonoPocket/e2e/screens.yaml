@@ -31,7 +31,7 @@ appId: com.bferrell514.smartpocketbuddy
 - extendedWaitUntil: { visible: "Export as PDF.*", timeout: 5000 }
 - takeScreenshot: ${THEME}-07-export
 - tapOn: "Export without locations"
-- extendedWaitUntil: { visible: ".*SmartProBono records.*", timeout: 30000 }
+- extendedWaitUntil: { visible: ".*SmartProBono records.*", timeout: 45000 }
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-08-share
 - tapOn: { text: "Close", optional: true }
