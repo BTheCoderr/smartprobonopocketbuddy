@@ -6,6 +6,9 @@ import { createIncidentStore, type VaultPort } from './store.ts';
 type NativeVault = VaultPort & {
   personalStatus(): ReturnType<VaultPort['status']>;
   personalDestroy(): Promise<void>;
+  exportBackup(text: string, password: string, fileName: string): Promise<string>;
+  discardBackupExports(): Promise<void>;
+  openBackup(uri: string, password: string): Promise<string>;
   authenticate(reason: string): Promise<'success' | 'failed' | 'unavailable'> };
 let native: NativeVault | null = null;
 if (Platform.OS === 'ios') {
@@ -31,6 +34,12 @@ export const vaultPort: VaultPort = {
 export const personalVault = {
   status: async () => (await required()).personalStatus(),
   destroy: async () => (await required()).personalDestroy(),
+};
+/** Password-sealed files. `exportBackup` returns a temporary file that holds no readable text. */
+export const backupFiles = {
+  exportBackup: async (text: string, password: string, fileName: string) => (await required()).exportBackup(text, password, fileName),
+  discard: async () => (await required()).discardBackupExports(),
+  open: async (uri: string, password: string) => (await required()).openBackup(uri, password),
 };
 /** The only incident store. All callers share it so that writes stay in order. */
 export const incidentVault = createIncidentStore(vaultPort, AsyncStorage);

@@ -13,6 +13,7 @@ import { ActiveScreen } from '../screens/ActiveScreen';
 import { DocumentReviewScreen } from '../screens/DocumentReviewScreen';
 import { IncidentToolkitScreen } from '../screens/IncidentToolkitScreen';
 import { WatchScreen } from '../screens/WatchScreen';
+import { BackupScreen } from '../screens/BackupScreen';
 import { HealthCheckScreen } from '../screens/HealthCheckScreen';
 import { colors } from '../theme/colors';
 
@@ -98,6 +99,11 @@ export function RootNavigator() {
           name="Watch"
           component={WatchScreen}
           options={{ title: 'Apple Watch' }}
+        />
+        <Stack.Screen
+          name="Backup"
+          component={BackupScreen}
+          options={{ title: 'Backup' }}
         />
         <Stack.Screen
           name="HealthCheck"

@@ -7,6 +7,7 @@ import {
   useColorScheme,
   Switch,
   Alert,
+  Platform,
   ScrollView,
 } from 'react-native';
 import { useToast } from '../components/Toast';
@@ -240,6 +241,17 @@ export function SettingsScreen({ navigation }: Props) {
         </Text>
       </View>
 
+      {Platform.OS === 'ios' && (
+        <TouchableOpacity
+          style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          onPress={() => navigation.navigate('Backup')}
+          accessibilityRole="button"
+          accessibilityLabel="Backup"
+        >
+          <Text style={[styles.rowLabel, { color: theme.text }]}>Backup</Text>
+          <Text style={[styles.editLink, { color: theme.primary }]}>Open</Text>
+        </TouchableOpacity>
+      )}
       <TouchableOpacity
         style={[styles.deleteButton, { borderColor: theme.border }]}
         onPress={handleDeleteRecordings}

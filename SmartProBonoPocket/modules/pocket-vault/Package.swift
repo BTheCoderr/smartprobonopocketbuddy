@@ -17,7 +17,7 @@ let package = Package(
   dependencies: dependencies,
   targets: [
     .target(name: "VaultEngine", dependencies: crypto, path: "ios", exclude: ["PocketVault.podspec", "PocketVaultModule.swift"],
-            sources: ["VaultEngine.swift", "KeychainKeyStore.swift"]),
+            sources: ["VaultEngine.swift", "KeychainKeyStore.swift", "BackupFile.swift"]),
     .testTarget(name: "VaultEngineTests", dependencies: ["VaultEngine"], path: "Tests/VaultEngineTests"),
   ]
 )

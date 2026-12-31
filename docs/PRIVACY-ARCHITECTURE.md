@@ -35,7 +35,16 @@ Old notes are sealed and verified one by one, and the plaintext is deleted only 
 | Does the key move to a new iPhone? | Yes, with an encrypted computer backup or direct iPhone transfer. It is not put in iCloud Keychain. | Restoring an iCloud backup to a different iPhone can bring the sealed files without the key. Those notes then cannot be opened. |
 | What if the key is lost? | Block, explain, and offer an explicit reset | A replacement key is never created silently. There is no recovery service. |
 | Is Face ID required? | Optional, with the passcode as fallback | It hides saved notes in the app and relocks in the background. It is an access check, not part of the encryption. New notes can be written while locked. |
-| Exports | Share one note or all notes as plain text, after a warning | Exports are not encrypted. A password-protected backup is the main missing protection against key loss. |
+| Exports | Share one note or all notes as plain text, after a warning | Exports are not encrypted. For an encrypted copy, use a backup (below). |
+
+## Password-protected backup
+- One file holds incident notes, contacts, medical notes, the kid schedule and session history. The owner chooses where to keep it. Recordings are left out, and the screen says so.
+- AES-256-GCM, with a key made from the password by PBKDF2-HMAC-SHA256 (600,000 rounds, new salt for every file). It does not use the Keychain key, so it opens on any iPhone. The format is in `modules/pocket-vault/ios/BackupFile.swift`.
+- Anyone holding the file can guess passwords without limit, so the minimum is 10 characters. A forgotten password cannot be recovered.
+- A hash at the end separates a damaged file from a wrong password.
+- If the notes lock is on, making a backup needs Face ID or the passcode. Otherwise a backup would be a way around the lock.
+- Restoring adds what is missing. It never replaces a readable contact, because an outdated number could send a safety message to the wrong person. A note is replaced only by a newer version of itself. Everything is checked before anything is written, and an interrupted restore can be repeated.
+- Saved data that is damaged cannot be backed up. The app names it before sharing the file.
 
 ## Limits
 The vault does not protect against a compromised or jailbroken unlocked phone, does not detect a whole file being replaced by its own older version, and does not prove when or by whom a note was written. Record IDs and counts are visible in file names. IDs of deleted Watch notes are kept so a repeated delivery cannot restore them.
@@ -44,3 +53,5 @@ The vault does not protect against a compromised or jailbroken unlocked phone, d
 - `npm test`: store, migration interruption, damage reporting, key loss, Watch import.
 - `swift test` in `modules/pocket-vault`: encryption, tampering, damage, locked and lost keys, and the real Keychain on macOS.
 - `e2e/vault-simulator.sh`: migration, save and relaunch in the compiled app, then a search of its files for plaintext.
+- `e2e/emergency-simulator.sh`: safety sessions and contacts with damaged data, read-only storage and a lost key.
+- `e2e/backup-simulator.sh`: saves a backup through Files, erases the app and its keys, tries a wrong password, then restores.

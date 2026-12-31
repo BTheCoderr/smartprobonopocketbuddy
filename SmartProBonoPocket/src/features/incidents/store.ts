@@ -141,6 +141,26 @@ export function createIncidentStore(
       await put(record);
       return 'imported';
     }),
+    /**
+     * Adds records from a backup. A readable note on this iPhone is replaced only by a newer version
+     * of the same note, and nothing is removed. Rejects before writing if the result would not fit.
+     */
+    restore: (records: Incident[]): Promise<{ added: number; updated: number }> => ready(async () => {
+      const present = new Map<string, Incident | null>();
+      for (const entry of await vault.readAll(INCIDENTS)) {
+        if (entry.error === 'VAULT_IO') throw Object.assign(new Error('Saved notes could not be read.'), { code: entry.error });
+        try { present.set(entry.name, decode(entry)); } catch { present.set(entry.name, null); }
+      }
+      if (new Set([...present.keys(), ...records.map(r => r.id)]).size > MAX_RECORDS) throw Object.assign(new Error('Record limit reached.'), { code: 'VAULT_FULL' });
+      const result = { added: 0, updated: 0 };
+      for (const record of records) {
+        const current = present.get(record.id);
+        if (current && current.updatedAt >= record.updatedAt) continue;
+        await put(record);
+        if (current) result.updated += 1; else result.added += 1;
+      }
+      return result;
+    }),
     remove: (id: string): Promise<void> => ready(async () => {
       let fromWatch = true;
       try { fromWatch = decode(await vault.read(INCIDENTS, id)).origin === 'watch'; } catch { /* Damaged records must stay deletable. */ }

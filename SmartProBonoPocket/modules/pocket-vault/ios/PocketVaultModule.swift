@@ -62,6 +62,19 @@ public class PocketVaultModule: Module {
       try coded { try PocketVault.personal.destroy() }
     }
 
+    // Seals text with the owner's password and returns a temporary file for the share sheet.
+    AsyncFunction("exportBackup") { (text: String, password: String, fileName: String) throws -> String in
+      try coded { try BackupExport.write(text, password: password, fileName: fileName).absoluteString }
+    }
+
+    AsyncFunction("discardBackupExports") { () in
+      BackupExport.discard()
+    }
+
+    AsyncFunction("openBackup") { (uri: String, password: String) throws -> String in
+      try coded { try BackupExport.read(uri, password: password) }
+    }
+
     // Face ID or Touch ID with the device passcode as fallback.
     AsyncFunction("authenticate") { (reason: String, promise: Promise) in
       let context = LAContext()
@@ -77,6 +90,35 @@ public class PocketVaultModule: Module {
   }
 }
 
+/// Holds only sealed files, briefly, while the owner chooses where to keep one.
+private enum BackupExport {
+  private static let folder = FileManager.default.temporaryDirectory.appendingPathComponent("PocketBackup", isDirectory: true)
+
+  static func write(_ text: String, password: String, fileName: String) throws -> URL {
+    discard()
+    let sealed = try BackupFile.seal(Data(text.utf8), password: password)
+    let file = folder.appendingPathComponent((fileName as NSString).lastPathComponent)
+    do {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try sealed.write(to: file, options: .atomic)
+    } catch { throw BackupError.failed }
+    return file
+  }
+
+  static func discard() { try? FileManager.default.removeItem(at: folder) }
+
+  static func read(_ uri: String, password: String) throws -> String {
+    guard let url = URL(string: uri), url.isFileURL else { throw BackupError.failed }
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else { throw BackupError.failed }
+    guard size <= BackupFile.maximumSize else { throw BackupError.notABackup }
+    guard let data = try? Data(contentsOf: url) else { throw BackupError.failed }
+    guard let text = String(data: try BackupFile.open(data, password: password), encoding: .utf8) else { throw BackupError.damaged }
+    return text
+  }
+}
+
 private func payload(_ entry: VaultEntry) -> [String: Any] {
   var result: [String: Any] = ["name": entry.name, "recovered": entry.recovered]
   if let text = entry.text { result["text"] = text }
@@ -87,7 +129,7 @@ private func payload(_ entry: VaultEntry) -> [String: Any] {
 /// Error codes only. Messages must never carry record content.
 private func coded<T>(_ work: () throws -> T) throws -> T {
   do { return try work() } catch {
-    let code = (error as? VaultError ?? .io).rawValue
+    let code = (error as? BackupError)?.rawValue ?? (error as? VaultError ?? .io).rawValue
     throw Exception(name: "PocketVaultError", description: "Vault operation failed: \(code)", code: code)
   }
 }

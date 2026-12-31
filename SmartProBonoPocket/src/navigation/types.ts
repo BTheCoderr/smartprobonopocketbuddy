@@ -16,6 +16,7 @@ export type RootStackParamList = {
   IncidentToolkit: undefined;
   DocumentReview: undefined;
   Watch: undefined;
+  Backup: undefined;
 };
 
 export type TabParamList = {

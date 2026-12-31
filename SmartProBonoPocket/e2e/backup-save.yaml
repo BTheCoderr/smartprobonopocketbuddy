@@ -1,0 +1,31 @@
+# Saves a backup through the real share sheet to On My iPhone.
+appId: com.bferrell514.smartpocketbuddy
+---
+- launchApp
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
+- tapOn: "Settings.*"
+- scrollUntilVisible: { element: "Backup", centerElement: true }
+- tapOn: "Backup"
+- extendedWaitUntil: { visible: "Save a backup", timeout: 10000 }
+- waitForAnimationToEnd
+- takeScreenshot: backup-1-screen
+- tapOn: "Backup password"
+- inputText: "purple river 42"
+- tapOn: "Repeat password"
+- inputText: "purple river 43"
+- tapOn: { text: "Save a backup", index: 1 }
+- extendedWaitUntil: { visible: "The two passwords are different.", timeout: 10000 }
+- tapOn: "Repeat password"
+- eraseText
+- inputText: "purple river 42"
+- tapOn: { text: "Save a backup", index: 1 }
+- extendedWaitUntil: { visible: "Save to Files", timeout: 30000 }
+- takeScreenshot: backup-2-share
+- tapOn: "Save to Files"
+- extendedWaitUntil: { visible: "Save", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: backup-3-files
+- tapOn: { text: "On My iPhone", optional: true }
+- tapOn: "Save"
+- extendedWaitUntil: { visible: "Check your backup", timeout: 20000 }
+- tapOn: "OK"
