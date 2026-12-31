@@ -12,7 +12,7 @@ import { vaultProblem } from '../features/incidents/messages';
 import { confirmExport } from '../features/timeline/confirmExport';
 import { buildTimeline, fullDate, sessionFacts, sessionType, type TimelineItem } from '../features/timeline/model';
 import { useNotesAccess } from '../features/timeline/useNotesAccess';
-import { deleteEvent, getSafetyEvents, updateEventLabel, type SafetyEvent } from '../storage/eventStorage';
+import { deleteEvent, loadSafetyEvents, updateEventLabel, type SafetyEvent } from '../storage/eventStorage';
 import { getMimeForUri, isVideoUri } from '../utils/media';
 import { deleteSingleRecording } from '../utils/recordingUtils';
 import { Row, Section } from '../ui/List';
@@ -37,9 +37,9 @@ export function RecordDetailScreen({ navigation, route }: NativeStackScreenProps
     let next: Loaded;
     try {
       const items = kind === 'note' ? buildTimeline((await incidentVault.list()).records.filter(note => note.id === id), [])
-        : buildTimeline([], (await getSafetyEvents()).filter(session => session.id === id));
+        : buildTimeline([], (await loadSafetyEvents()).filter(session => session.id === id));
       next = items[0] ? { item: items[0] } : { error: 'This record is no longer saved.' };
-    } catch (error) { next = { error: vaultProblem(error).detail }; }
+    } catch (error) { next = { error: kind === 'note' ? vaultProblem(error).detail : 'This session could not be opened. Nothing was deleted. Try again.' }; }
     if (mounted.current && !hiddenRef.current) setLoaded(next);
   }, [id, kind]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));

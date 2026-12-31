@@ -19,6 +19,7 @@ export type RootStackParamList = {
   StartSession: { mode: LiveSessionMode; scheduled?: boolean };
   /** Carries an ID only. The screen reads the record itself, after the notes lock. */
   RecordDetail: { kind: 'note' | 'session'; id: string };
+  Watch: undefined;
 };
 
 export type TabParamList = {

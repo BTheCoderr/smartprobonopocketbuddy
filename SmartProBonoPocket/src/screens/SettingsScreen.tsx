@@ -141,6 +141,10 @@ export function SettingsScreen({ navigation }: Props) {
         <Row symbol="calendar" title="Kid Track schedule" label="Edit kid schedule" onPress={() => navigation.navigate('KidSchedule')} />
       </Section>
 
+      <Section>
+        <Row symbol="applewatch" title="Apple Watch" onPress={() => navigation.navigate('Watch')} />
+      </Section>
+
       <Section title="Sessions" footer="Recording laws vary by state. When automatic sharing is on, the share sheet opens after you stop; nothing is sent until you choose.">
         <SwitchRow symbol="waveform" title="Record during sessions" value={recordingOn} disabled={recordingSaving} onChange={value => void handleRecordingToggle(value)} />
         <SwitchRow symbol="square.and.arrow.up" title="Open sharing after I stop" value={autoShareOn} onChange={handleAutoShareToggle} />
@@ -153,7 +157,7 @@ export function SettingsScreen({ navigation }: Props) {
         </View>
       </Section>
 
-      <Section title="Privacy" footer="Incident notes are encrypted on this iPhone. Sessions, contacts and recordings are protected by iOS but not by that extra encryption. SmartProBono does not upload any of them.">
+      <Section title="Privacy" footer="Notes, session history, contacts and Apple Watch recordings are encrypted on this iPhone. Recordings made on this iPhone are protected by iOS but not by that extra encryption. SmartProBono does not upload any of them.">
         <Row symbol="lock.fill" title="Notes lock and export" onPress={() => navigation.navigate('IncidentToolkit')} />
         <Row symbol="trash" title="Delete all recordings" destructive onPress={handleDeleteRecordings} />
         <Row symbol="trash" title="Erase all app data" destructive onPress={handleEraseEverything} />

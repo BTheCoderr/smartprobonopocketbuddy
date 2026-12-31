@@ -18,9 +18,9 @@ import * as Contacts from 'expo-contacts';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
 import {
-  getEmergencyContact,
-  getAdditionalContacts,
-  getMedicalNotes,
+  loadEmergencyContact,
+  loadAdditionalContacts,
+  loadMedicalNotes,
   saveEmergencyContact,
   saveAdditionalContacts,
   saveMedicalNotes,
@@ -42,20 +42,25 @@ export function SetupContactScreen({ navigation }: Props) {
   const [additional, setAdditional] = useState<StoredContact[]>([]);
   const [medicalNotes, setMedicalNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  /** Saving before the current contacts are read would replace them with blanks. */
+  const [loaded, setLoaded] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const colorScheme = useColorScheme();
   const theme = colorScheme === 'dark' ? colors.dark : colors.light;
 
   useEffect(() => {
     const load = async () => {
-      const p = await getEmergencyContact();
-      const add = await getAdditionalContacts();
-      const notes = await getMedicalNotes();
-      if (p) setPrimary(p);
-      setAdditional(add);
-      setMedicalNotes(notes);
+      try {
+        const [p, add, notes] = await Promise.all([loadEmergencyContact(), loadAdditionalContacts(), loadMedicalNotes()]);
+        if (p) setPrimary(p);
+        setAdditional(add);
+        setMedicalNotes(notes);
+        setLoaded(true);
+      } catch {
+        Alert.alert('Could not open saved contacts', 'Nothing was changed. Close and reopen the app, then try again.');
+      }
     };
-    load();
+    void load();
   }, []);
 
   const pickFromContacts = async () => {
@@ -79,6 +84,10 @@ export function SetupContactScreen({ navigation }: Props) {
   };
 
   const save = async () => {
+    if (!loaded) {
+      Alert.alert('Not saved', 'Your saved contacts could not be opened, so nothing was replaced. Close and reopen the app, then try again.');
+      return;
+    }
     if (!primary.name.trim() || !primary.phone.trim()) {
       setValidationError('Please enter at least name and phone for your emergency contact.');
       return;

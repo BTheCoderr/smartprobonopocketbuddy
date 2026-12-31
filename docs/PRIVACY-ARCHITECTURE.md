@@ -1,7 +1,22 @@
-# Incident vault
+# Encrypted storage
 
 ## What is protected
-Incident notes only. Session history (including locations), trusted contacts, medical notes, settings and phone recordings still use ordinary app storage protected by iOS, not this vault.
+- **Incident vault:** incident notes and Watch deliveries.
+- **Personal store:** trusted contacts, medical notes, session history with locations, the kid schedule, the active session marker and the list of recordings. It uses the same engine with a separate key and folder.
+
+Audio and video files, and ordinary preferences, are not in either store. iOS file protection covers them.
+
+## Personal store rules
+- A storage problem must never stop a safety session. The active session marker is saved on a best-effort basis, without the route.
+- If no trusted contact can be read, the app says that no message was prepared. If some can be read, it uses those.
+- A failed read never counts as an empty list, so it cannot lead to saved data being overwritten.
+- The separate key means a lost incident key does not stop someone from adding an emergency contact. If the personal key is lost, the app explains this at launch and asks before starting fresh.
+- Android has no vault and keeps its existing storage. iPhone never falls back to it.
+
+## Why recordings wait
+The engine seals a whole value in memory and keeps two copies. That suits short Watch audio but not phone video, which can be hundreds of megabytes. Playback and sharing also need a file, so each use would write a decrypted copy. Recordings need chunked encryption, a decrypted temporary file with guaranteed cleanup, and crash tests during capture. Doing this badly could lose a recording.
+
+# Incident vault
 
 ## How it works
 - `modules/pocket-vault/ios/VaultEngine.swift` seals each record with AES-256-GCM through Apple CryptoKit, using a new nonce for every write. The collection, record ID and key ID are authenticated, so files cannot be altered or swapped unnoticed.

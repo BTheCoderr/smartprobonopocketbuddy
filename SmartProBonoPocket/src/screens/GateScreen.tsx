@@ -5,6 +5,7 @@ import { RootStackParamList } from '../navigation/types';
 import { hasCompletedOnboarding } from '../storage/settingsStorage';
 import { discardStalePersistedSession } from '../services/liveSessionRuntime';
 import { retryAsync } from '../utils/retry';
+import { checkPrivateData } from '../storage/privateData';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Gate'>;
@@ -35,7 +36,8 @@ export function GateScreen({ navigation }: Props) {
         }
       }
     };
-    run();
+    // Runs beside navigation, never before it: a storage problem must not delay access to the app.
+    void run().then(checkPrivateData);
     return () => {
       mounted = false;
     };

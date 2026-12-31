@@ -435,15 +435,24 @@ function TravelActiveSession({ navigation, route }: Props) {
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     setSaving(true);
-    void saveTravelSessionEvent({
-      timestamp: new Date().toISOString(),
-      locationLink,
-      status: locationLink ? 'completed' : 'partial',
-      ...(sessionRouteRef.current ? { route: sessionRouteRef.current } : {}),
-    });
-    closeModalAndGoBack();
+    try {
+      await saveTravelSessionEvent({
+        timestamp: new Date().toISOString(),
+        locationLink,
+        status: locationLink ? 'completed' : 'partial',
+        ...(sessionRouteRef.current ? { route: sessionRouteRef.current } : {}),
+      });
+      closeModalAndGoBack();
+    } catch {
+      setSaving(false);
+      Alert.alert('Session not saved', 'The time and location of this session could not be saved to your timeline.', [
+        { text: 'Try again', isPreferred: true, onPress: () => void handleDelete() },
+        { text: 'Leave without saving', style: 'destructive', onPress: closeModalAndGoBack },
+        { text: 'Back', style: 'cancel' },
+      ]);
+    }
   };
 
   const formatTime = (secs: number) => {
@@ -916,15 +925,24 @@ function SafetyActiveSession({ navigation, route }: Props) {
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     setSaving(true);
-    void saveSession({
-      timestamp: new Date().toISOString(),
-      locationLink,
-      status: locationLink ? 'completed' : 'partial',
-      ...(sessionRouteRef.current ? { route: sessionRouteRef.current } : {}),
-    });
-    closeModalAndGoBack();
+    try {
+      await saveSession({
+        timestamp: new Date().toISOString(),
+        locationLink,
+        status: locationLink ? 'completed' : 'partial',
+        ...(sessionRouteRef.current ? { route: sessionRouteRef.current } : {}),
+      });
+      closeModalAndGoBack();
+    } catch {
+      setSaving(false);
+      Alert.alert('Session not saved', 'The time and location of this session could not be saved to your timeline.', [
+        { text: 'Try again', isPreferred: true, onPress: () => void handleDelete() },
+        { text: 'Leave without saving', style: 'destructive', onPress: closeModalAndGoBack },
+        { text: 'Back', style: 'cancel' },
+      ]);
+    }
   };
 
   const formatTime = (secs: number) => {

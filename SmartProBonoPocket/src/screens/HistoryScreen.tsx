@@ -13,7 +13,7 @@ import type { VaultContents } from '../features/incidents/store';
 import { confirmExport } from '../features/timeline/confirmExport';
 import { buildTimeline, groupByDay, noteExcerpt, sessionFacts, timeOf, type TimelineDay, type TimelineItem } from '../features/timeline/model';
 import { useNotesAccess } from '../features/timeline/useNotesAccess';
-import { deleteEvent, getSafetyEvents, MAX_EVENTS, type SafetyEvent } from '../storage/eventStorage';
+import { deleteEvent, loadSafetyEvents, MAX_EVENTS, type SafetyEvent } from '../storage/eventStorage';
 import { deleteSingleRecording } from '../utils/recordingUtils';
 import { haptics } from '../ui/haptics';
 import { Row, Section, Segments } from '../ui/List';
@@ -33,6 +33,7 @@ export function HistoryScreen({ navigation }: Props) {
   const accessRef = useRef(access);
   accessRef.current = access;
   const [sessions, setSessions] = useState<SafetyEvent[] | null>(null);
+  const [sessionsFailed, setSessionsFailed] = useState(false);
   const [notes, setNotes] = useState<VaultContents | null>(null);
   const [problem, setProblem] = useState<VaultProblem | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
@@ -48,7 +49,9 @@ export function HistoryScreen({ navigation }: Props) {
       setNotes(contents); setProblem(null);
     } catch (error) { if (accessRef.current === 'open') { setNotes(null); setProblem(vaultProblem(error)); } }
   }, []);
-  const loadSessions = useCallback(async () => { setSessions(await getSafetyEvents()); }, []);
+  const loadSessions = useCallback(async () => { 
+    try { setSessions(await loadSafetyEvents()); setSessionsFailed(false); } catch { setSessions([]); setSessionsFailed(true); }
+  }, []);
   useFocusEffect(useCallback(() => {
     focused.current = true;
     void loadSessions();
@@ -118,6 +121,9 @@ export function HistoryScreen({ navigation }: Props) {
         )}
       </View>
       <Segments label="Show" options={FILTERS} value={filter} onChange={value => { setFilter(value); if (selected) setSelected(new Set()); }} />
+      {filter !== 'note' && sessionsFailed && (
+        <Section footer="They were not deleted. If this keeps happening, restart the app."><Row symbol="exclamationmark.triangle" title="Sessions could not be opened" value="Try again" chevron={false} onPress={() => void loadSessions()} /></Section>
+      )}
       {filter !== 'session' && access === 'locked' && (
         <Section><Row symbol="lock.fill" title="Incident notes are locked" value="Unlock" chevron={false} onPress={() => void openNotes()} /></Section>
       )}

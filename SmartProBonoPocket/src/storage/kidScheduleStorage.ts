@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { KEYS, privateStorage } from './privateData';
 
-const SCHEDULE_KEY = '@smartprobono_kid_schedule_v1';
+const SCHEDULE_KEY = KEYS.kidSchedule;
 const LAST_PROMPT_KEY = '@smartprobono_kid_schedule_last_prompt';
 
 /** 0 = Sunday … 6 = Saturday (matches `Date.getDay()`). */
@@ -41,7 +42,7 @@ function normalizeWeekDays(days: number[]): number[] {
 
 export async function getKidSchedule(): Promise<KidSchedule> {
   try {
-    const raw = await AsyncStorage.getItem(SCHEDULE_KEY);
+    const raw = await privateStorage.getItem(SCHEDULE_KEY);
     if (!raw) return { ...DEFAULT_SCHEDULE };
     const parsed = JSON.parse(raw) as Partial<KidSchedule>;
     return {
@@ -62,7 +63,7 @@ export async function saveKidSchedule(schedule: KidSchedule): Promise<void> {
     hour: clampHour(schedule.hour),
     minute: clampMinute(schedule.minute),
   };
-  await AsyncStorage.setItem(SCHEDULE_KEY, JSON.stringify(normalized));
+  await privateStorage.setItem(SCHEDULE_KEY, JSON.stringify(normalized));
 }
 
 function slotKeyForNow(schedule: KidSchedule): string {

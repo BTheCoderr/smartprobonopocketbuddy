@@ -78,7 +78,8 @@
           "cameraPermission": "SmartProBono uses the camera for optional safety videos and document text recognition when you choose to capture.",
           "microphonePermission": "SmartProBono uses the microphone when recording video."
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "web": {
       "favicon": "./assets/favicon.png"
