@@ -6,7 +6,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TabParamList, RootStackParamList } from '../navigation/types';
 import type { LiveSessionMode } from '../types/session';
-import { getEmergencyContact, type StoredContact } from '../storage/contactStorage';
+import { hasEmergencyContact } from '../storage/contactStorage';
 import { hasSeenRecordingDisclosure, setRecordingDisclosureSeen } from '../storage/settingsStorage';
 import { markKidSchedulePromptShown, shouldPromptKidSchedule } from '../storage/kidScheduleStorage';
 import { haptics } from '../ui/haptics';
@@ -29,7 +29,7 @@ export function HomeScreen({ navigation }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
-  const [contact, setContact] = useState<StoredContact | null | undefined>(undefined);
+  const [contact, setContact] = useState<boolean | undefined>(undefined);
   const disclosureOpen = useRef(false);
 
   useFocusEffect(
@@ -38,7 +38,7 @@ export function HomeScreen({ navigation }: Props) {
       let hasContact = false;
       const showDisclosure = () => {
         disclosureOpen.current = true;
-        Alert.alert('Before you record', DISCLOSURE_TEXT, [
+        Alert.alert('Recording disclosure', DISCLOSURE_TEXT, [
           { text: 'Learn more', onPress: () => { void Linking.openURL(LEARN_MORE_URL).catch(() => {}); showDisclosure(); } },
           { text: 'I understand', isPreferred: true, onPress: () => { disclosureOpen.current = false; void setRecordingDisclosureSeen(); } },
         ]);
@@ -52,9 +52,9 @@ export function HomeScreen({ navigation }: Props) {
         } catch { /* Checked again on the next tick. */ }
       };
       void (async () => {
-        const saved = await getEmergencyContact();
+        const saved = await hasEmergencyContact();
         if (!active) return;
-        hasContact = !!saved;
+        hasContact = saved;
         setContact(saved);
         if (!disclosureOpen.current && !(await hasSeenRecordingDisclosure()) && active) showDisclosure();
         await promptForSchedule();
@@ -66,8 +66,9 @@ export function HomeScreen({ navigation }: Props) {
 
   const start = (mode: LiveSessionMode) => {
     haptics.press();
-    if (contact) navigation.navigate('StartSession', { mode });
-    else navigation.navigate('SetupContact');
+    // Until the check finishes, start the session rather than send someone in a hurry to a form.
+    if (contact === false) navigation.navigate('SetupContact');
+    else navigation.navigate('StartSession', { mode });
   };
   const tile = (mode: LiveSessionMode, title: string, detail: string, symbol: SymbolName) => (
     <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={() => start(mode)}
@@ -101,7 +102,7 @@ export function HomeScreen({ navigation }: Props) {
           {tile('travel', 'Travel Mode', 'Save your route', 'car.fill')}
           {tile('kid_track', 'Kid Track', 'Save a family trip', 'figure.and.child.holdinghands')}
         </View>
-        {contact === null && (
+        {contact === false && (
           <Section footer="Sessions need a trusted contact. You can write notes and review documents without one.">
             <Row symbol="person.crop.circle.badge.plus" title="Add a trusted contact" onPress={() => navigation.navigate('SetupContact')} />
           </Section>

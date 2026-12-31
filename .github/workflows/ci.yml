@@ -114,11 +114,17 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       - name: Migrate, save, relaunch and search for unencrypted text
+        id: vault
         env:
           MAESTRO_CLI_NO_ANALYTICS: "1"
         run: |
           xcrun simctl bootstatus "$UDID" -b
           e2e/vault-simulator.sh "$RUNNER_TEMP/app/SmartProBono.app" "$RUNNER_TEMP/shots"
+      - name: Contacts and safety sessions when storage fails
+        if: ${{ !cancelled() && steps.vault.outcome != 'skipped' }}
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+        run: e2e/emergency-simulator.sh "$RUNNER_TEMP/app/SmartProBono.app" "$RUNNER_TEMP/shots"
       - name: Keep screenshots
         if: always()
         uses: actions/upload-artifact@v4

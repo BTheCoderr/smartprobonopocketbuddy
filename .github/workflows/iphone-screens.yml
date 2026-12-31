@@ -82,6 +82,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       - name: Walk the screens and export a PDF
+        id: walk
         env:
           MAESTRO_CLI_NO_ANALYTICS: "1"
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000" # ms; the first launch on a cold runner is slow
@@ -89,6 +90,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           e2e/screens-simulator.sh "$RUNNER_TEMP/app/SmartProBono.app" "$RUNNER_TEMP/shots"
       - name: Check encrypted notes, then the locked, damaged and lost-key screens
+        if: ${{ !cancelled() && steps.walk.outcome != 'skipped' }}
         env:
           MAESTRO_CLI_NO_ANALYTICS: "1"
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000" # ms; the first launch on a cold runner is slow
@@ -98,6 +100,14 @@ jobs:
           xcrun simctl uninstall booted com.bferrell514.smartpocketbuddy
           e2e/vault-simulator.sh "$RUNNER_TEMP/app/SmartProBono.app" "$RUNNER_TEMP/vault"
           e2e/notes-states-simulator.sh "$RUNNER_TEMP/shots"
+      - name: Contacts and safety sessions when storage fails
+        if: ${{ !cancelled() && steps.walk.outcome != 'skipped' }}
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+        run: |
+          xcrun simctl ui booted appearance light
+          e2e/emergency-simulator.sh "$RUNNER_TEMP/app/SmartProBono.app" "$RUNNER_TEMP/emergency"
       - name: Print small copies for reviewers without artifact access
         if: always()
         run: |
