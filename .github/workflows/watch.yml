@@ -1,0 +1,96 @@
+name: Apple Watch
+
+on:
+  pull_request:
+    paths:
+      - 'SmartProBonoPocket/**'
+      - '.github/workflows/watch.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: watch-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: SmartProBonoPocket
+
+jobs:
+  core:
+    name: Watch and inbox Swift tests
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift tests
+        run: |
+          set -o pipefail
+          swift test --package-path watch-tests 2>&1 | tee /tmp/swift.log
+      - name: Surface failures
+        if: failure()
+        run: grep -E "error:|failed" /tmp/swift.log | sort -u | head -20 | sed 's/^/::error::/'
+
+  watch:
+    name: Watch app build and screens
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SmartProBonoPocket/package-lock.json
+      - run: npm ci
+      # The Watch targets must come out of a clean prebuild, never from a hand-edited ios folder.
+      - name: Prebuild
+        run: npx expo prebuild --platform ios --no-install --clean
+      - name: Build Watch app and complication
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/*.xcodeproj -target PocketBuddyWatch -configuration Debug \
+            -sdk watchsimulator SYMROOT=/tmp/watch-build CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            build 2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*targets/|BUILD"
+      - name: Render screens
+        run: bash scripts/watch-screens.sh /tmp/watch-build/Debug-watchsimulator/PocketBuddyWatch.app /tmp/screens
+      - name: Surface failures
+        if: failure()
+        run: grep -hE "error:|FAILED" /tmp/build.log | sort -u | head -30 | sed 's/^/::error::/'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: watch-screens
+          path: /tmp/screens
+          if-no-files-found: ignore
+
+  iphone:
+    name: iPhone app build with embedded Watch app
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SmartProBonoPocket/package-lock.json
+      - run: npm ci
+      - name: Prebuild and install pods
+        run: npx expo prebuild --platform ios --clean
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/SmartProBono.xcworkspace -scheme SmartProBono -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/ios-build \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
+            build 2>&1 | tee /tmp/build.log | grep -E "error:|BUILD"
+      - name: Check the Watch app and complication are embedded
+        run: |
+          app=/tmp/ios-build/Build/Products/Debug-iphonesimulator/SmartProBono.app
+          test -d "$app/Watch/PocketBuddyWatch.app/PlugIns/PocketBuddyComplication.appex"
+      - name: Surface failures
+        if: failure()
+        run: grep -hE "error:|FAILED" /tmp/build.log | sort -u | head -30 | sed 's/^/::error::/'
