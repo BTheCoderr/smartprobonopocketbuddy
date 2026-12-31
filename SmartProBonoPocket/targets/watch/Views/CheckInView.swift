@@ -80,12 +80,13 @@ private struct RunningCheckIn: View {
       } center: {
         VStack(spacing: 1) {
           if due {
-            Text("Time’s up").font(.system(.title3, weight: .semibold)).lineLimit(1).padding(.horizontal, 4)
-            Text("No one was contacted")
+            Text("Time’s up").font(.system(.title3, weight: .semibold)).lineLimit(1).padding(.horizontal, 6)
+            Text("No one was\ncontacted")
               .font(.caption2)
               .foregroundStyle(.secondary)
               .multilineTextAlignment(.center)
-              .padding(.horizontal, 8)
+              .lineLimit(2)
+              .padding(.horizontal, 10)
           } else {
             Text(timerInterval: checkIn.startedAt...checkIn.endsAt, countsDown: true)
               .font(.system(size: 36, weight: .medium))

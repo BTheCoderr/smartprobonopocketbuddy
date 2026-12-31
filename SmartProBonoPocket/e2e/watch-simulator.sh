@@ -16,4 +16,8 @@ xcrun simctl install booted "$app"
 store="$(xcrun simctl get_app_container booted "$id" data)/Library/Application Support/$id/RCTAsyncLocalStorage_V1"
 mkdir -p "$store"
 echo '{"@smartpocketbuddy_onboarding_complete":"true"}' > "$store/manifest.json"
-(cd "$out" && maestro test "$here/watch-screen.yaml")
+runs=$(mktemp -d)
+(cd "$out" && maestro test --test-output-dir "$runs" "$here/watch-screen.yaml")
+# The latest Maestro does not leave screenshots in the working directory, so look where it may put them.
+find "$out" "$runs" "$HOME/.maestro/tests" -name 'iphone-*.png' -exec cp {} "$out/" \; 2>/dev/null || true
+ls "$out"/iphone-*.png
