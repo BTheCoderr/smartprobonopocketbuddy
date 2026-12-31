@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getRecordings, removeRecordingByUri } from '../storage/recordingStorage';
+import { erasePrivateData } from '../storage/privateData';
+import { clearRecordings, getRecordings, removeRecordingByUri } from '../storage/recordingStorage';
 import {
   clearRecordingFromEvent,
   clearRecordingRefsFromEvents,
@@ -9,8 +10,6 @@ import {
 import { deleteAllWatchVoice } from '../features/watch';
 import { eraseIncidents } from '../features/incidents/vault';
 import { updateRecordingEventLink } from '../storage/recordingStorage';
-
-const RECORDINGS_KEY = '@smartpocketbuddy_recordings';
 
 /** Min bytes per second for M4A AAC (~16KB/sec at 128kbps) */
 const MIN_BYTES_PER_SEC = 8000;
@@ -122,7 +121,15 @@ export async function deleteAllRecordings(): Promise<void> {
       // Continue if file already gone
     }
   }
-  await AsyncStorage.setItem(RECORDINGS_KEY, '[]');
+  // Files that fell off the saved list, or were copied before a failed save, are still recordings.
+  const folder = FileSystem.documentDirectory;
+  if (folder) {
+    const isRecording = (name: string) => /^recording_\d+\.\w+$/.test(name);
+    for (const name of (await FileSystem.readDirectoryAsync(folder)).filter(isRecording)) {
+      await FileSystem.deleteAsync(folder + name, { idempotent: true });
+    }
+  }
+  await clearRecordings();
   await clearRecordingRefsFromEvents();
   await deleteAllWatchVoice();
 }
@@ -141,6 +148,7 @@ export async function eraseEverything(): Promise<void> {
  */
 export async function resetAppForScreenshots(): Promise<void> {
   await eraseIncidents();
+  await erasePrivateData();
   await deleteAllRecordings();
   await deleteAllEvents();
   const keys = await AsyncStorage.getAllKeys();

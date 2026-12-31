@@ -37,3 +37,10 @@ appId: com.bferrell514.smartpocketbuddy
 - scrollUntilVisible: { element: "Workplace incident.*Saved.*" }
 - tapOn: "Workplace incident.*Saved.*"
 - assertVisible: "(?s).*SAVEDMARKER.*"
+# Contacts and history were sealed at launch and must still open after the restart.
+- tapOn: "Back"
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 15000 }
+- assertNotVisible: "Add a trusted contact for safety.*"
+- tapOn: "History.*"
+- extendedWaitUntil: { visible: "(?s).*HISTORYMARKER.*", timeout: 15000 }
+- takeScreenshot: 06-history

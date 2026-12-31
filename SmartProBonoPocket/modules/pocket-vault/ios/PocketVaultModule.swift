@@ -4,10 +4,22 @@ import LocalAuthentication
 
 /// Shared by the JavaScript bridge and other native code, such as Watch delivery.
 public enum PocketVault {
-  public static let shared: VaultEngine = {
+  public static let shared = engine("PocketVault", KeychainKeyStore())
+
+  /// Contacts, session history and similar app data. It has its own key, so losing or erasing one
+  /// store never blocks the other: someone must be able to add an emergency contact even while
+  /// their old incident notes cannot be opened.
+  public static let personal = engine("PocketVaultPersonal", KeychainKeyStore(service: "com.bferrell514.smartpocketbuddy.vault.personal"))
+  fileprivate static let personalCollection = "personal"
+
+  fileprivate static func holding(_ collection: String) -> VaultEngine {
+    collection == personalCollection ? personal : shared
+  }
+
+  private static func engine(_ folder: String, _ keys: VaultKeyStore) -> VaultEngine {
     let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    return VaultEngine(root: support.appendingPathComponent("PocketVault", isDirectory: true), keys: KeychainKeyStore())
-  }()
+    return VaultEngine(root: support.appendingPathComponent(folder, isDirectory: true), keys: keys)
+  }
 }
 
 public class PocketVaultModule: Module {
@@ -19,27 +31,35 @@ public class PocketVaultModule: Module {
     }
 
     AsyncFunction("names") { (collection: String) throws -> [String] in
-      try coded { try PocketVault.shared.names(collection: collection) }
+      try coded { try PocketVault.holding(collection).names(collection: collection) }
     }
 
     AsyncFunction("write") { (collection: String, name: String, text: String) throws in
-      try coded { try PocketVault.shared.write(collection: collection, name: name, text: text) }
+      try coded { try PocketVault.holding(collection).write(collection: collection, name: name, text: text) }
     }
 
     AsyncFunction("read") { (collection: String, name: String) throws -> [String: Any] in
-      try coded { payload(try PocketVault.shared.read(collection: collection, name: name)) }
+      try coded { payload(try PocketVault.holding(collection).read(collection: collection, name: name)) }
     }
 
     AsyncFunction("readAll") { (collection: String) throws -> [[String: Any]] in
-      try coded { try PocketVault.shared.readAll(collection: collection).map(payload) }
+      try coded { try PocketVault.holding(collection).readAll(collection: collection).map(payload) }
     }
 
     AsyncFunction("remove") { (collection: String, name: String) throws in
-      try coded { try PocketVault.shared.remove(collection: collection, name: name) }
+      try coded { try PocketVault.holding(collection).remove(collection: collection, name: name) }
     }
 
     AsyncFunction("destroy") { () throws in
       try coded { try PocketVault.shared.destroy() }
+    }
+
+    AsyncFunction("personalStatus") { () throws -> String in
+      try coded { try PocketVault.personal.status() }
+    }
+
+    AsyncFunction("personalDestroy") { () throws in
+      try coded { try PocketVault.personal.destroy() }
     }
 
     // Face ID or Touch ID with the device passcode as fallback.

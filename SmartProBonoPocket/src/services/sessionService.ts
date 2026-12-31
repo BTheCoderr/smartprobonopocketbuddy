@@ -1,4 +1,4 @@
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { useSyncExternalStore } from 'react';
 import type { ScenarioType } from '../types';
 import type { LiveSessionMode, LiveSessionRecord } from '../types/session';
@@ -302,6 +302,7 @@ async function startSessionInternal(type: SessionType, options: SessionStartOpti
       }
     } catch (smsErr) {
       trackError('session.sms_failed', smsErr, { type, id });
+      Alert.alert('No message was prepared', 'Your trusted contacts could not be reached from the app. Call or text someone directly if you need them.');
     }
   }
 

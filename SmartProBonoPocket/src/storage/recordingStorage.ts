@@ -1,7 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
+import { currentRecordingUri } from '../utils/recordingPath';
+import { KEYS, privateStorage } from './privateData';
+import { parseList } from './privateStorage';
 
-const RECORDINGS_KEY = '@smartpocketbuddy_recordings';
+const RECORDINGS_KEY = KEYS.recordings;
 const MAX_RECORDINGS = 20;
 let currentSessionUri: string | null = null;
 
@@ -60,33 +62,30 @@ export async function saveRecording(
     ...(options?.eventId ? { eventId: options.eventId } : {}),
     ...(options?.liveSessionId ? { liveSessionId: options.liveSessionId } : {}),
   };
-  const list = await getRecordings();
-  const updated = [meta, ...list].slice(0, MAX_RECORDINGS);
-  await AsyncStorage.setItem(RECORDINGS_KEY, JSON.stringify(updated));
+  await changeRecordings((list) => [meta, ...list].slice(0, MAX_RECORDINGS));
   setCurrentSessionRecording(destUri);
   return destUri;
 }
 
 /** Attach a history event id to an existing saved recording row (same uri as in events). */
 export async function updateRecordingEventLink(uri: string, eventId: string): Promise<void> {
-  const list = await getRecordings();
-  const updated = list.map((r) => (r.uri === uri ? { ...r, eventId } : r));
-  await AsyncStorage.setItem(RECORDINGS_KEY, JSON.stringify(updated));
+  await changeRecordings((list) => list.map((r) => (r.uri === uri ? { ...r, eventId } : r)));
 }
 
+const parseRecordings = (raw: string | null) =>
+  (parseList(raw) as RecordingMeta[]).map((r) => (typeof r?.uri === 'string' ? { ...r, uri: currentRecordingUri(r.uri, FileSystem.documentDirectory) } : r));
+const changeRecordings = (change: (list: RecordingMeta[]) => RecordingMeta[]) =>
+  privateStorage.update(RECORDINGS_KEY, (raw) => JSON.stringify(change(parseRecordings(raw))));
+
 export async function getRecordings(): Promise<RecordingMeta[]> {
-  try {
-    const raw = await AsyncStorage.getItem(RECORDINGS_KEY);
-    const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
+  try { return parseRecordings(await privateStorage.getItem(RECORDINGS_KEY)); } catch { return []; }
+}
+
+export async function clearRecordings(): Promise<void> {
+  await privateStorage.setItem(RECORDINGS_KEY, '[]');
 }
 
 /** Remove a recording from the list by URI */
 export async function removeRecordingByUri(uri: string): Promise<void> {
-  const list = await getRecordings();
-  const updated = list.filter((r) => r.uri !== uri);
-  await AsyncStorage.setItem(RECORDINGS_KEY, JSON.stringify(updated));
+  await changeRecordings((list) => list.filter((r) => r.uri !== uri));
 }

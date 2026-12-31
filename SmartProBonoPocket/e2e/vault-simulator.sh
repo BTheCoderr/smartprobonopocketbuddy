@@ -41,12 +41,18 @@ const record = { type: 'accident', when: 'Noon', where: 'Test Street', account: 
 require('fs').writeFileSync(process.argv[2], JSON.stringify({
   '@smartpocketbuddy_incidents_v1': JSON.stringify({ version: 1, records: [record] }),
   '@smartpocketbuddy_onboarding_complete': 'true',
+  '@smartprobono_emergency_contact': JSON.stringify({ name: 'CONTACTMARKER', phone: '5550100' }),
+  '@smartprobono_medical_notes': 'MEDICALMARKER fictional',
+  '@smartprobono_safety_events': JSON.stringify([{ id: 'evt_1', scenario: 'other', timestamp: at, status: 'completed', label: 'HISTORYMARKER' }]),
 }));
 JS
 grep -rq MIGRATEDMARKER "$data" || { echo "Seeding failed"; exit 1; }
 (cd "$out" && maestro test "$here/vault.yaml")
 xcrun simctl terminate booted "$id" || true
-if grep -rlE 'MIGRATEDMARKER|SAVEDMARKER' "$data"; then echo "FAIL: incident text found unencrypted"; exit 1; fi
+if grep -rlE 'MIGRATEDMARKER|SAVEDMARKER|CONTACTMARKER|MEDICALMARKER|HISTORYMARKER' "$data"; then echo "FAIL: private text found unencrypted"; exit 1; fi
 sealed=$(find "$data/Library/Application Support/PocketVault/incidents" -name '*.pbv' | wc -l | tr -d ' ')
 [ "$sealed" = 2 ] || { echo "FAIL: expected 2 sealed records, found $sealed"; exit 1; }
-echo "PASS: 2 sealed records, no incident text in the app container"
+for name in smartprobono_emergency_contact smartprobono_medical_notes smartprobono_safety_events; do
+  [ -s "$data/Library/Application Support/PocketVaultPersonal/personal/$name.pbv" ] || { echo "FAIL: $name was not sealed"; exit 1; }
+done
+echo "PASS: 2 sealed records, contact, medical notes and history sealed, no private text in the app container"
