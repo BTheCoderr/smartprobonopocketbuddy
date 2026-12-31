@@ -7,7 +7,7 @@ Shared pieces live in `SmartProBonoPocket/src/ui`. Use them before writing new s
 - **Lists** (`List.tsx`): `Section`, `Row`, `SwitchRow` and `Segments` follow iOS inset grouped lists. Explanations go in the section footer, once.
 - **Symbols** (`Symbol.tsx`): SF Symbols on iOS, with an Ionicon fallback elsewhere. Add a name to the map before using it. Symbols are decorative; the row carries the label.
 - **Haptics** (`haptics.ts`): selection changes, starting a session, success and warnings only.
-- **Type**: 34 pt screen titles, 20 pt section titles, 17 pt body. Never disable text scaling. Side-by-side tiles stack at large text sizes.
+- **Type**: 34 pt screen titles, 20 pt section titles, 17 pt body. Never disable text scaling. Only screen titles (1.4x) and segmented controls (1.3x) have a limit, because larger text broke words. Side-by-side tiles stack at large text sizes.
 
 ## Records
 - The timeline and PDF order records by the device clock when they were saved. A typed event time is shown as written and never interpreted.

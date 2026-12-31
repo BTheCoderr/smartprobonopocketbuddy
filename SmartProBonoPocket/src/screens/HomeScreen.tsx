@@ -83,7 +83,7 @@ export function HomeScreen({ navigation }: Props) {
   return (
     <ScrollView style={{ backgroundColor: theme.background }}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 20 }]}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>How can we help?</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>How can we help?</Text>
 
       <View style={styles.sessions}>
         <Pressable accessibilityRole="button" accessibilityLabel="Safety Mode. Prepare your location for a trusted contact and time the session."

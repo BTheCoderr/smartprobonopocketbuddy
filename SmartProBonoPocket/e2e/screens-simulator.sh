@@ -5,6 +5,7 @@ set -euo pipefail
 app=$1; out=$2; id=com.bferrell514.smartpocketbuddy
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
+marker=$(mktemp)
 xcrun simctl install booted "$app"
 xcrun simctl privacy booted grant location "$id"
 xcrun simctl location booted set 41.8240,-71.4128
@@ -36,7 +37,13 @@ require('fs').writeFileSync(process.argv[2], JSON.stringify({
 JS
 # Copy each exported PDF while the share sheet is open; the app deletes its own copy afterwards.
 ( while true; do find "$data/Library/Caches/records-export" -name '*.pdf' -exec cp {} "$out/export.pdf" \; 2>/dev/null || true; sleep 0.3; done ) & watcher=$!
-trap 'kill $watcher 2>/dev/null || true' EXIT
+# Maestro 2 keeps screenshots in its own results folder instead of the working directory.
+finish() {
+  kill "$watcher" 2>/dev/null || true
+  find "$HOME/.maestro" "$HOME/work" -name '*.png' -newer "$marker" -not -path "$out/*" \( -name 'light-*' -o -name 'dark-*' \) -exec cp {} "$out/" \; 2>/dev/null || true
+  ls "$out"
+}
+trap finish EXIT
 cd "$out"
 for theme in light dark; do
   xcrun simctl ui booted appearance "$theme"

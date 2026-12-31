@@ -63,8 +63,8 @@ h1 { font-size: 24pt; letter-spacing: -0.4pt; margin: 0 0 4pt; }
 .key { border-top: 0.75pt solid #D8DEE3; margin-top: 12pt; padding-top: 10pt; }
 h2 { font-size: 14pt; margin: 24pt 0 6pt; break-after: avoid; }
 table { width: 100%; border-collapse: collapse; }
-tr { break-inside: auto; }
-th { width: 27%; text-align: left; vertical-align: top; font-weight: 600; padding: 6pt 12pt 6pt 0; border-top: 0.5pt solid #D8DEE3; }
+section { break-inside: avoid; }
+th { width: 30%; text-align: left; vertical-align: top; font-weight: 600; padding: 6pt 12pt 6pt 0; border-top: 0.5pt solid #D8DEE3; }
 td { vertical-align: top; padding: 6pt 0; border-top: 0.5pt solid #D8DEE3; white-space: pre-wrap; overflow-wrap: anywhere; }
 th span { display: block; font-size: 8pt; font-weight: 500; }
 .yours { color: #0B7468; } .device { color: #566470; }
@@ -72,7 +72,7 @@ th span { display: block; font-size: 8pt; font-weight: 500; }
 <h1>Records</h1>
 <p class="meta">${count}, oldest first. Exported ${escapeHtml(fullDate(options.generatedAt.toISOString(), options.locale))} (${escapeHtml(options.timeZone)}).</p>
 <p class="key"><strong class="yours">You wrote</strong> marks text entered by the person who made the record, shown exactly as saved. <strong class="device">Device</strong> marks details saved by the iPhone or Apple Watch, whose clock and location can be wrong. Records are ordered by the time they were saved, which may differ from when an event happened. Nothing here has been independently verified, and it is not legal advice.</p>
-${ordered.map((item, index) => `<h2>${index + 1}. ${escapeHtml(item.title)}</h2><table>${rows(item, options)}</table>`).join('\n')}
+${ordered.map((item, index) => `<section><h2>${index + 1}. ${escapeHtml(item.title)}</h2><table>${rows(item, options)}</table></section>`).join('\n')}
 </body></html>`;
 }
 export function reportFileName(generatedAt: Date): string {

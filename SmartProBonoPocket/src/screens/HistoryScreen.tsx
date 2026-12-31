@@ -110,7 +110,7 @@ export function HistoryScreen({ navigation }: Props) {
   const header = (
     <View style={styles.header}>
       <View style={styles.titleRow}>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{selected ? `${chosen.length} selected` : 'Timeline'}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>{selected ? `${chosen.length} selected` : 'Timeline'}</Text>
         {shown.length > 0 && (
           <Pressable accessibilityRole="button" hitSlop={12} disabled={busy} onPress={() => setSelected(selected ? null : new Set())}>
             <Text style={[styles.link, { color: theme.primaryAccent }]}>{selected ? 'Done' : 'Select'}</Text>

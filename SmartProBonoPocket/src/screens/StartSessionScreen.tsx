@@ -69,7 +69,7 @@ export function StartSessionScreen({ navigation, route }: NativeStackScreenProps
   );
   return (
     <View style={styles.content}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{MODES[mode].title}</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>{MODES[mode].title}</Text>
       {scheduled && <Text style={[styles.body, { color: theme.textMuted }]}>It&apos;s time for your scheduled Kid Track session.</Text>}
       <View style={styles.lines}>
         {line('location.fill', MODES[mode].location)}

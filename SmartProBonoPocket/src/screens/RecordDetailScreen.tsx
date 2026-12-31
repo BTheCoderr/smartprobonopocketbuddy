@@ -92,7 +92,7 @@ export function RecordDetailScreen({ navigation, route }: NativeStackScreenProps
   );
   return (
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{item.title}</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>{item.title}</Text>
       {item.kind === 'note' ? <>
         <Section title="You wrote" footer="Shown exactly as you saved it.">
           {written('What happened', item.note.account)}

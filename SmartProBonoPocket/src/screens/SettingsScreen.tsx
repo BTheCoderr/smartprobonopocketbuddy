@@ -134,7 +134,7 @@ export function SettingsScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 20 }]}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>Settings</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>Settings</Text>
 
       <Section title="People">
         <Row symbol="person.crop.circle" title="Trusted contact" value={hasContact ? 'Added' : 'Not set'} label={`Edit emergency contact, ${hasContact ? 'added' : 'not set'}`} onPress={() => navigation.navigate('SetupContact')} />
