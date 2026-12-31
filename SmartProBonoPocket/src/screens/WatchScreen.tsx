@@ -5,6 +5,7 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import * as Sharing from 'expo-sharing';
 import { clock, localTime } from '../features/watch/contract';
 import { deleteWatchVoice, importFromWatch, listWatchVoice } from '../features/watch';
+import { authenticate, getVaultLock } from '../features/incidents/vault';
 import { pocketWatch, type WatchStatus } from '../features/watch/native';
 import { colors } from '../theme/colors';
 
@@ -20,29 +21,39 @@ function statusText(status: WatchStatus | null): { title: string; detail: string
 export function WatchScreen() {
   const theme = useColorScheme() === 'dark' ? colors.dark : colors.light;
   const [status, setStatus] = useState<WatchStatus | null>(null);
-  const [waiting, setWaiting] = useState(0);
+  const [waiting, setWaiting] = useState({ count: 0, full: false });
   const [voices, setVoices] = useState<Voice[]>([]);
   const [playing, setPlaying] = useState<string | null>(null);
+  // Recordings follow the same lock as saved notes. Hidden until the setting is known.
+  const [locked, setLocked] = useState(true);
   const player = useAudioPlayer(null);
   const playback = useAudioPlayerStatus(player);
 
   const refresh = useCallback(async () => {
     try { setStatus(pocketWatch?.status() ?? null); } catch { setStatus(null); }
-    setWaiting((await importFromWatch()).waiting);
+    const result = await importFromWatch();
+    setWaiting({ count: result.waiting, full: result.full });
     try { setVoices(await listWatchVoice()); } catch { /* keep the last list */ }
   }, []);
+  useEffect(() => { void getVaultLock().then(setLocked); }, []);
+  const unlock = async () => {
+    if ((await authenticate('Show your watch recordings')) === 'success') setLocked(false);
+  };
   useEffect(() => {
     void refresh();
     const subscription = pocketWatch?.addListener('onChange', () => void refresh());
     return () => subscription?.remove();
   }, [refresh]);
-  useEffect(() => { if (playback.didJustFinish) setPlaying(null); }, [playback.didJustFinish]);
+  // Decrypted audio exists only while it is being played or shared.
+  useEffect(() => { if (playback.didJustFinish) { setPlaying(null); void pocketWatch?.closeAudio(); } }, [playback.didJustFinish]);
+  useEffect(() => () => { void pocketWatch?.closeAudio(); }, []);
+  const stop = () => { player.pause(); setPlaying(null); void pocketWatch?.closeAudio(); };
 
   const toggle = async (id: string) => {
-    if (playing === id) { player.pause(); setPlaying(null); return; }
+    if (playing === id) { stop(); return; }
     try {
-      const uri = await pocketWatch?.audioUri(id);
-      if (!uri) throw new Error('missing');
+      if (!pocketWatch) return;
+      const uri = await pocketWatch.openAudio(id);
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
       player.replace({ uri });
       player.play();
@@ -50,16 +61,18 @@ export function WatchScreen() {
     } catch { Alert.alert('Couldn’t play this recording', 'It is still saved. Try again.'); }
   };
   const share = async (id: string) => {
+    if (playing) stop();
     try {
-      const uri = await pocketWatch?.audioUri(id);
-      if (!uri) throw new Error('missing');
+      if (!pocketWatch) return;
+      const uri = await pocketWatch.openAudio(id);
       await Sharing.shareAsync(uri, { mimeType: 'audio/aac', UTI: 'public.aac-audio' });
     } catch { Alert.alert('Couldn’t open sharing', 'The recording is still saved.'); }
+    finally { void pocketWatch?.closeAudio(); }
   };
   const remove = (id: string) => Alert.alert('Delete this recording?', 'This removes the audio from this iPhone. The incident note stays.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: async () => {
-      if (playing === id) { player.pause(); setPlaying(null); }
+      if (playing === id) stop();
       try { await deleteWatchVoice(id); setVoices(list => list.filter(v => v.id !== id)); }
       catch { Alert.alert('Couldn’t delete', 'The recording is still saved. Try again.'); }
     } },
@@ -77,13 +90,16 @@ export function WatchScreen() {
       <View style={styles.block} accessible>
         <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
         <Text style={[styles.body, { color: theme.textMuted }]}>{detail}</Text>
-        {waiting > 0 && <Text style={[styles.body, { color: theme.text }]}>
-          {waiting === 1 ? '1 record from your watch is' : `${waiting} records from your watch are`} stored on this iPhone but not yet in your incidents. Nothing has been lost.
+        {waiting.count > 0 && <Text style={[styles.body, { color: theme.text }]}>
+          {waiting.count === 1 ? '1 watch record is' : `${waiting.count} watch records are`} on this iPhone but not in your incidents yet.{' '}
+          {waiting.full ? 'Your incident list is full. Delete one to make room.' : 'PocketBuddy will keep trying.'}
         </Text>}
       </View>
       <View style={styles.block}>
         <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Watch recordings</Text>
-        {voices.length === 0 ? <Text style={[styles.body, { color: theme.textMuted }]}>Recordings you make on your watch appear here.</Text>
+        {locked ? <Pressable accessibilityRole="button" onPress={() => void unlock()} style={styles.unlock}>
+          <Text style={[styles.rowTitle, { color: theme.primaryAccent }]}>Unlock to view</Text>
+        </Pressable> : voices.length === 0 ? <Text style={[styles.body, { color: theme.textMuted }]}>Recordings you make on your watch appear here.</Text>
           : voices.map(v => {
             const when = v.capturedAt ? localTime(v.capturedAt, v.timeZone ?? 'UTC') : 'Apple Watch recording';
             return <View key={v.id} style={[styles.row, { borderTopColor: theme.border }]}>
@@ -113,5 +129,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, borderTopWidth: StyleSheet.hairlineWidth },
   rowTitle: { fontSize: 16, fontWeight: '500' },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  unlock: { minHeight: 44, justifyContent: 'center' },
   grow: { flex: 1 },
 });

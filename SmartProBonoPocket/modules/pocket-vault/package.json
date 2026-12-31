@@ -1,0 +1,6 @@
+{
+  "name": "pocket-vault",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AES-256-GCM record storage with a Keychain-held key"
+}

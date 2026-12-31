@@ -7,6 +7,7 @@ import {
   deleteAllEvents,
 } from '../storage/eventStorage';
 import { deleteAllWatchVoice } from '../features/watch';
+import { eraseIncidents } from '../features/incidents/vault';
 import { updateRecordingEventLink } from '../storage/recordingStorage';
 
 const RECORDINGS_KEY = '@smartpocketbuddy_recordings';
@@ -121,9 +122,9 @@ export async function deleteAllRecordings(): Promise<void> {
       // Continue if file already gone
     }
   }
-  await deleteAllWatchVoice();
   await AsyncStorage.setItem(RECORDINGS_KEY, '[]');
   await clearRecordingRefsFromEvents();
+  await deleteAllWatchVoice();
 }
 
 /**
@@ -139,6 +140,7 @@ export async function eraseEverything(): Promise<void> {
  * Use this before taking App Store screenshots.
  */
 export async function resetAppForScreenshots(): Promise<void> {
+  await eraseIncidents();
   await deleteAllRecordings();
   await deleteAllEvents();
   const keys = await AsyncStorage.getAllKeys();

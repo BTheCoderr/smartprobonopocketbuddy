@@ -33,32 +33,49 @@ test('formats durations', () => { assert.equal(clock(84.9), '1:24'); assert.equa
 function harness(items, sink) {
   const pending = new Map(items);
   const inbox = { pending: async () => [...pending.values()], complete: async key => { pending.delete(key); } };
-  return { pending, inbox, run: createImporter(inbox, () => sink) };
+  return { pending, inbox, run: createImporter(inbox, sink) };
 }
 test('imports once, then clears the inbox', async () => {
   const seen = [];
   const h = harness([[id, raw()]], { importIncident: async i => { seen.push(i.id); return 'imported'; } });
   const [a, b] = await Promise.all([h.run(), h.run()]);
-  assert.deepEqual(a, { imported: 1, waiting: 0 }); assert.equal(a, b);
+  assert.deepEqual(a, { imported: 1, waiting: 0, full: false }); assert.equal(a, b);
   assert.deepEqual(seen, ['watch-' + id]); assert.equal(h.pending.size, 0);
 });
 test('duplicate and deleted records are cleared without counting as new', async () => {
   for (const result of ['duplicate', 'deleted']) {
     const h = harness([[id, raw()]], { importIncident: async () => result });
-    assert.deepEqual(await h.run(), { imported: 0, waiting: 0 }); assert.equal(h.pending.size, 0);
+    assert.deepEqual(await h.run(), { imported: 0, waiting: 0, full: false }); assert.equal(h.pending.size, 0);
   }
 });
-test('a locked or missing store keeps the record for later', async () => {
+test('a locked store keeps the record for later', async () => {
   let locked = true;
   const h = harness([[id, raw()]], { importIncident: async () => { if (locked) throw Error('locked'); return 'imported'; } });
-  assert.deepEqual(await h.run(), { imported: 0, waiting: 1 }); assert.equal(h.pending.size, 1);
-  locked = false; assert.deepEqual(await h.run(), { imported: 1, waiting: 0 });
-  const none = harness([[id, raw()]], null);
-  assert.deepEqual(await none.run(), { imported: 0, waiting: 1 }); assert.equal(none.pending.size, 1);
+  assert.deepEqual(await h.run(), { imported: 0, waiting: 1, full: false }); assert.equal(h.pending.size, 1);
+  locked = false; assert.deepEqual(await h.run(), { imported: 1, waiting: 0, full: false });
+});
+test('a full store keeps the record and says why', async () => {
+  const h = harness([[id, raw()]], { importIncident: async () => { throw Object.assign(Error('full'), { code: 'VAULT_FULL' }); } });
+  assert.deepEqual(await h.run(), { imported: 0, waiting: 1, full: true }); assert.equal(h.pending.size, 1);
+});
+test('Watch records are accepted by the encrypted store, and a deleted one stays deleted', async () => {
+  const { createIncidentStore } = require('../src/features/incidents/store.ts');
+  const data = new Map(), key = (c, n) => c + '/' + n;
+  const names = async c => [...data.keys()].filter(k => k.startsWith(c + '/')).map(k => k.slice(c.length + 1));
+  const read = async (c, name) => ({ name, text: data.get(key(c, name)), recovered: false });
+  const vault = { status: async () => 'present', names, read, readAll: async c => Promise.all((await names(c)).map(n => read(c, n))),
+    write: async (c, n, t) => { data.set(key(c, n), t); }, remove: async (c, n) => { data.delete(key(c, n)); }, destroy: async () => data.clear() };
+  const store = createIncidentStore(vault, { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} });
+  assert.equal((await harness([[id, shared]], store).run()).imported, 1);
+  assert.equal((await harness([[id, shared]], store).run()).imported, 0);
+  await store.remove('watch-' + id);
+  const again = harness([[id, shared]], store);
+  assert.deepEqual(await again.run(), { imported: 0, waiting: 0, full: false });
+  assert.equal(again.pending.size, 0); assert.deepEqual(await names('incidents'), []);
 });
 test('one unreadable record does not block the others or get discarded', async () => {
   const h = harness([['bad', '{'], [id, raw()]], { importIncident: async () => 'imported' });
-  assert.deepEqual(await h.run(), { imported: 1, waiting: 1 }); assert.deepEqual([...h.pending.keys()], ['bad']);
+  assert.deepEqual(await h.run(), { imported: 1, waiting: 1, full: false }); assert.deepEqual([...h.pending.keys()], ['bad']);
 });
 
 test('Watch config stays aligned with the iPhone app', () => {

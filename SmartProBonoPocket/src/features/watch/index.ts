@@ -1,16 +1,13 @@
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { WatchCapture } from './contract.ts';
-import { createImporter, type ImportSummary, type IncidentSink } from './importer.ts';
+import { incidentVault } from '../incidents/vault.ts';
+import { createImporter, type ImportSummary } from './importer.ts';
 import { pocketWatch } from './native';
 
 /** Time and length only, so a recording can be listed. Notes and locations are never kept here. */
 const VOICE_KEY = '@smartpocketbuddy_watch_voice_v1';
 export type WatchVoice = { id: string; capturedAt: string; timeZone: string; seconds: number };
-
-/** Set by the encrypted incident store. Until then Watch records wait in the inbox. */
-let sink: IncidentSink | null = null;
-export function setWatchIncidentSink(next: IncidentSink | null): void { sink = next; void importFromWatch(); }
 
 async function voiceIndex(): Promise<Record<string, WatchVoice>> {
   try { return JSON.parse((await AsyncStorage.getItem(VOICE_KEY)) ?? '{}'); } catch { return {}; }
@@ -19,10 +16,10 @@ async function rememberVoice({ id, capturedAt, timeZone, voice }: WatchCapture) 
   const index = await voiceIndex();
   await AsyncStorage.setItem(VOICE_KEY, JSON.stringify({ ...index, [id]: { id, capturedAt, timeZone, seconds: voice?.seconds ?? 0 } }));
 }
-const run = pocketWatch ? createImporter(pocketWatch, () => sink, rememberVoice) : null;
+const run = pocketWatch ? createImporter(pocketWatch, incidentVault, rememberVoice) : null;
 
 export async function importFromWatch(): Promise<ImportSummary> {
-  try { return run ? await run() : { imported: 0, waiting: 0 }; } catch { return { imported: 0, waiting: 0 }; }
+  try { return run ? await run() : { imported: 0, waiting: 0, full: false }; } catch { return { imported: 0, waiting: 0, full: false }; }
 }
 export async function listWatchVoice(): Promise<Array<Partial<WatchVoice> & { id: string }>> {
   if (!pocketWatch) return [];

@@ -1,19 +1,23 @@
 import Foundation
 
-/// Where waiting text records live. PocketVault will implement this once it lands.
-protocol InboxRecords {
-  func write(name: String, text: String) throws
-  func readAll() throws -> [String: String]
-  func remove(name: String) throws
+/// The part of PocketVault's engine used here, so the inbox can be tested without a Keychain.
+protocol SealedStorage {
+  func write(collection: String, name: String, data: Data) throws
+  func readData(collection: String, name: String) throws -> Data
+  func names(collection: String) throws -> [String]
+  func remove(collection: String, name: String) throws
 }
 
-/// Holds Watch deliveries on disk until the app has saved them as incidents.
-/// The Watch is told "received" only after a write here has succeeded.
+/// Holds Watch deliveries, encrypted, until the app has saved them as incidents.
+/// The Watch is told "received" only after the vault has written them.
 final class WatchInbox {
   enum Failure: Error { case invalidPayload, unsupportedVersion, incompleteAudio }
 
   static let version = 1
   static let maxPayloadBytes = 64 * 1024
+  private static let records = "watch-inbox"
+  private static let audio = "watch-audio"
+  private static let removed = "watch-audio-removed"
 
   private struct Header: Decodable {
     struct Voice: Decodable { var bytes: Int }
@@ -22,129 +26,86 @@ final class WatchInbox {
     var voice: Voice?
   }
 
-  private let records: InboxRecords
-  private let audio: URL
+  private let vault: SealedStorage
+  /// Holds one decrypted recording while it is played or shared.
+  private let playback: URL
   private let files = FileManager.default
   private let lock = NSLock()
 
-  init(records: InboxRecords, audio: URL) throws {
-    self.records = records
-    self.audio = audio
-    try files.createDirectory(at: audio, withIntermediateDirectories: true)
+  init(vault: SealedStorage, playback: URL) {
+    self.vault = vault
+    self.playback = playback
+    clearPlayback()
   }
 
-  /// Returns the ID that is now safe to acknowledge. Throws if nothing durable was stored.
+  /// Returns the ID that is now safe to acknowledge. Throws if it was not stored.
   @discardableResult
   func receive(payload: String, file: URL? = nil) throws -> String {
     lock.lock()
     defer { lock.unlock() }
     guard payload.utf8.count <= Self.maxPayloadBytes,
           let header = try? JSONDecoder().decode(Header.self, from: Data(payload.utf8)),
-          let uuid = UUID(uuidString: header.id) else { throw Failure.invalidPayload }
+          let id = try? clean(header.id) else { throw Failure.invalidPayload }
     guard header.v == Self.version else { throw Failure.unsupportedVersion }
-    let id = uuid.uuidString.lowercased()
 
-    if let voice = header.voice {
-      // Audio the user deleted here must not come back with a repeated delivery.
-      if !files.fileExists(atPath: tombstone(id).path) {
-        guard let file, size(of: file) == voice.bytes, voice.bytes > 0 else { throw Failure.incompleteAudio }
-        try store(file, id: id)
+    // Audio the user deleted here must not come back with a repeated delivery.
+    if let voice = header.voice, try !vault.names(collection: Self.removed).contains(id) {
+      if let file {
+        let data = try Data(contentsOf: file)
+        guard voice.bytes > 0, data.count == voice.bytes else { throw Failure.incompleteAudio }
+        try vault.write(collection: Self.audio, name: id, data: data)
+      } else {
+        throw Failure.incompleteAudio
       }
     }
-    try records.write(name: id, text: payload)
+    try vault.write(collection: Self.records, name: id, data: Data(payload.utf8))
     return id
   }
 
+  /// A record that cannot be opened is returned as an empty string, so it is counted and never hidden.
   func pending() throws -> [String] {
-    lock.lock()
-    defer { lock.unlock() }
-    return try records.readAll().sorted { $0.key < $1.key }.map(\.value)
+    try vault.names(collection: Self.records).sorted().map { name in
+      (try? vault.readData(collection: Self.records, name: name)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+    }
   }
 
   func complete(id: String) throws {
     lock.lock()
     defer { lock.unlock() }
-    try records.remove(name: try clean(id))
+    try vault.remove(collection: Self.records, name: clean(id))
   }
 
-  func audioURL(id: String) throws -> URL? {
-    let url = audioFile(try clean(id))
-    return files.fileExists(atPath: url.path) ? url : nil
+  func audioIDs() throws -> [String] { try vault.names(collection: Self.audio).sorted() }
+
+  /// Decrypts one recording to a protected temporary file. Call `clearPlayback` when finished with it.
+  func openAudio(id: String) throws -> URL {
+    let id = try clean(id)
+    clearPlayback()
+    let data = try vault.readData(collection: Self.audio, name: id)
+    try files.createDirectory(at: playback, withIntermediateDirectories: true)
+    let url = playback.appendingPathComponent("Watch recording.aac")
+    #if os(iOS)
+    try data.write(to: url, options: [.atomic, .completeFileProtectionUnlessOpen])
+    #else
+    try data.write(to: url, options: .atomic)
+    #endif
+    return url
   }
 
-  func audioIDs() -> [String] {
-    ((try? files.contentsOfDirectory(at: audio, includingPropertiesForKeys: nil)) ?? [])
-      .filter { $0.pathExtension == "aac" }
-      .map { $0.deletingPathExtension().lastPathComponent }
-      .sorted()
-  }
+  func clearPlayback() { try? files.removeItem(at: playback) }
 
   func deleteAudio(id: String) throws {
     lock.lock()
     defer { lock.unlock() }
     let id = try clean(id)
-    try Data().write(to: tombstone(id))
-    let url = audioFile(id)
-    if files.fileExists(atPath: url.path) { try files.removeItem(at: url) }
-  }
-
-  private func store(_ file: URL, id: String) throws {
-    let destination = audioFile(id)
-    guard size(of: destination) != size(of: file) else { return }
-    let staging = audio.appendingPathComponent("\(id).partial")
-    try? files.removeItem(at: staging)
-    try files.copyItem(at: file, to: staging)
-    #if os(iOS)
-    // Can be written while the iPhone is locked, and read only after it is unlocked.
-    try files.setAttributes([.protectionKey: FileProtectionType.completeUnlessOpen], ofItemAtPath: staging.path)
-    #endif
-    if files.fileExists(atPath: destination.path) { try files.removeItem(at: destination) }
-    try files.moveItem(at: staging, to: destination)
+    // Best effort: a full disk must not stop someone from deleting a recording.
+    try? vault.write(collection: Self.removed, name: id, data: Data("1".utf8))
+    clearPlayback()
+    try vault.remove(collection: Self.audio, name: id)
   }
 
   private func clean(_ id: String) throws -> String {
     guard let uuid = UUID(uuidString: id) else { throw Failure.invalidPayload }
     return uuid.uuidString.lowercased()
   }
-
-  private func audioFile(_ id: String) -> URL { audio.appendingPathComponent("\(id).aac") }
-  private func tombstone(_ id: String) -> URL { audio.appendingPathComponent("\(id).deleted") }
-  private func size(of url: URL) -> Int {
-    ((try? files.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? -1
-  }
-}
-
-/// Interim store using iOS file protection, until PocketVault is available on this branch.
-final class ProtectedFileRecords: InboxRecords {
-  private let folder: URL
-  private let files = FileManager.default
-
-  init(folder: URL) throws {
-    self.folder = folder
-    try files.createDirectory(at: folder, withIntermediateDirectories: true)
-  }
-
-  func write(name: String, text: String) throws {
-    #if os(iOS)
-    let options: Data.WritingOptions = [.atomic, .completeFileProtectionUnlessOpen]
-    #else
-    let options: Data.WritingOptions = [.atomic]
-    #endif
-    try Data(text.utf8).write(to: url(name), options: options)
-  }
-
-  func readAll() throws -> [String: String] {
-    var result: [String: String] = [:]
-    for file in try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-    where file.pathExtension == "json" {
-      result[file.deletingPathExtension().lastPathComponent] = try String(contentsOf: file, encoding: .utf8)
-    }
-    return result
-  }
-
-  func remove(name: String) throws {
-    if files.fileExists(atPath: url(name).path) { try files.removeItem(at: url(name)) }
-  }
-
-  private func url(_ name: String) -> URL { folder.appendingPathComponent("\(name).json") }
 }

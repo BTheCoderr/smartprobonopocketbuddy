@@ -1,6 +1,9 @@
 import ExpoModulesCore
 import Foundation
+import PocketVault
 import WatchConnectivity
+
+extension VaultEngine: SealedStorage {}
 
 /// Starts with the app, including background launches, so deliveries never wait for JavaScript.
 public class PocketWatchAppDelegateSubscriber: ExpoAppDelegateSubscriber {
@@ -15,13 +18,9 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
   static let shared = WatchReceiver()
   static let changed = Notification.Name("PocketWatchChanged")
 
-  let inbox: WatchInbox? = {
-    guard let base = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                  appropriateFor: nil, create: true) else { return nil }
-    let root = base.appendingPathComponent("WatchInbox", isDirectory: true)
-    guard let records = try? ProtectedFileRecords(folder: root.appendingPathComponent("records")) else { return nil }
-    return try? WatchInbox(records: records, audio: root.appendingPathComponent("audio"))
-  }()
+  let inbox = WatchInbox(
+    vault: PocketVault.shared,
+    playback: FileManager.default.temporaryDirectory.appendingPathComponent("WatchPlayback", isDirectory: true))
 
   func activate() {
     guard WCSession.isSupported() else { return }
@@ -38,7 +37,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
   }
 
   private func accept(_ message: [String: Any], file: URL?, session: WCSession) {
-    guard let payload = message["pocketbuddy.capture"] as? String, let inbox else { return }
+    guard let payload = message["pocketbuddy.capture"] as? String else { return }
     // On failure nothing is acknowledged, so the Watch keeps its copy and sends again.
     guard let id = try? inbox.receive(payload: payload, file: file) else { return }
     session.transferUserInfo(["pocketbuddy.ack": [id]])

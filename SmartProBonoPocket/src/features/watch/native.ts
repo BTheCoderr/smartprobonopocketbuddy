@@ -6,7 +6,9 @@ export type WatchStatus = { supported: boolean; paired: boolean; installed: bool
 type PocketWatch = Inbox & {
   status(): WatchStatus;
   audioIds(): Promise<string[]>;
-  audioUri(id: string): Promise<string | null>;
+  /** Decrypts to one temporary file. Always follow with closeAudio. */
+  openAudio(id: string): Promise<string>;
+  closeAudio(): Promise<void>;
   deleteAudio(id: string): Promise<void>;
   addListener(event: 'onChange', listener: () => void): { remove(): void };
 };

@@ -44,7 +44,72 @@ jobs:
       - name: Verify iOS local module discovery
         run: |
           npx --no-install expo-modules-autolinking resolve --platform apple --json > /tmp/pocketbuddy-autolinking.json
-          node -e "const d=require('/tmp/pocketbuddy-autolinking.json'); if(!d.modules.some(m=>m.packageName==='pocket-intelligence'&&m.modules.includes('PocketIntelligenceModule'))) throw Error('PocketIntelligence native module missing')"
+          node -e "const d=require('/tmp/pocketbuddy-autolinking.json'); if(!d.modules.some(m=>m.packageName==='pocket-intelligence'&&m.modules.includes('PocketIntelligenceModule'))) throw Error('PocketIntelligence native module missing'); if(!d.modules.some(m=>m.packageName==='pocket-vault'&&m.modules.includes('PocketVaultModule'))) throw Error('PocketVault native module missing')"
+
+  vault-engine:
+    name: Vault engine tests (macOS)
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Encryption, damage, key-loss and Keychain tests
+        working-directory: SmartProBonoPocket/modules/pocket-vault
+        run: swift test
+
+  ios-app:
+    name: iOS build and vault check (simulator)
+    runs-on: macos-26
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: SmartProBonoPocket
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SmartProBonoPocket/package-lock.json
+      - run: npm ci
+      - name: Generate the iOS project
+        run: |
+          npx expo prebuild --platform ios --no-install
+          # Test this commit's JavaScript, never a downloaded update.
+          /usr/libexec/PlistBuddy -c 'Set :EXUpdatesEnabled false' ios/*/Supporting/Expo.plist
+          cd ios && pod install
+      - name: Start a simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | node -e "const d=JSON.parse(require('fs').readFileSync(0)).devices;const p=Object.entries(d).filter(([k])=>k.includes('iOS')).flatMap(([,v])=>v).filter(x=>/^iPhone/.test(x.name));console.log(p[p.length-1].udid)")
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+      - name: Compile the app
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/*.xcworkspace -scheme SmartProBono -configuration Release \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO build > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -nE "error:|BUILD FAILED" "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          grep -E "warning:.*(PocketVault|VaultEngine|KeychainKeyStore)" "$RUNNER_TEMP/build.log" | sort -u || true
+          tail -3 "$RUNNER_TEMP/build.log"
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Migrate, save, relaunch and search for unencrypted text
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          e2e/vault-simulator.sh "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app "$RUNNER_TEMP/shots"
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vault-screens
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
 
   support-site:
     name: Support site build

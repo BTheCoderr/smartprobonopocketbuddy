@@ -137,34 +137,44 @@ final class ContractTests: XCTestCase {
 }
 
 final class InboxTests: XCTestCase {
-  private final class FailingRecords: InboxRecords {
-    func write(name: String, text: String) throws { throw CocoaError(.fileWriteNoPermission) }
-    func readAll() throws -> [String: String] { [:] }
-    func remove(name: String) throws {}
+  /// Stands in for PocketVault, which has its own engine tests.
+  private final class Vault: SealedStorage {
+    var items: [String: [String: Data]] = [:]
+    var failing = false
+    func write(collection: String, name: String, data: Data) throws {
+      if failing { throw CocoaError(.fileWriteNoPermission) }
+      items[collection, default: [:]][name] = data
+    }
+    func readData(collection: String, name: String) throws -> Data {
+      guard !failing, let data = items[collection]?[name] else { throw CocoaError(.fileReadCorruptFile) }
+      return data
+    }
+    func names(collection: String) throws -> [String] { Array((items[collection] ?? [:]).keys) }
+    func remove(collection: String, name: String) throws { items[collection]?[name] = nil }
   }
   private let id = "6f1c2a34-5b6d-4e7f-8a90-b1c2d3e4f506"
-  private func inbox(_ root: URL) throws -> WatchInbox {
-    try WatchInbox(records: ProtectedFileRecords(folder: root.appendingPathComponent("records")),
-                   audio: root.appendingPathComponent("audio"))
-  }
+  private let plain = #"{"v":1,"id":"6F1C2A34-5B6D-4E7F-8A90-B1C2D3E4F506"}"#
+  private var vault = Vault()
+  private var playback = temporaryFolder()
+  private var inbox: WatchInbox { WatchInbox(vault: vault, playback: playback) }
+
+  override func setUp() { vault = Vault(); playback = temporaryFolder() }
+
   private func audioFile(_ text: String) throws -> URL {
     let url = temporaryFolder()
     try Data(text.utf8).write(to: url)
     return url
   }
-  private let plain = #"{"v":1,"id":"6F1C2A34-5B6D-4E7F-8A90-B1C2D3E4F506"}"#
 
   func testDeliveryAndRepeatGiveOnePendingRecordThatSurvivesRelaunch() throws {
-    let root = temporaryFolder()
-    XCTAssertEqual(try inbox(root).receive(payload: plain), id)
-    XCTAssertEqual(try inbox(root).receive(payload: plain), id)
-    XCTAssertEqual(try inbox(root).pending(), [plain])
-    try inbox(root).complete(id: id)
-    XCTAssertEqual(try inbox(root).pending(), [])
+    XCTAssertEqual(try inbox.receive(payload: plain), id)
+    XCTAssertEqual(try inbox.receive(payload: plain), id)
+    XCTAssertEqual(try inbox.pending(), [plain])
+    try inbox.complete(id: id)
+    XCTAssertEqual(try inbox.pending(), [])
   }
 
   func testRejectsHostileOrUnknownPayloadsWithoutStoring() throws {
-    let inbox = try inbox(temporaryFolder())
     for bad in ["", "[]", #"{"v":1,"id":"../../etc"}"#, #"{"v":2,"id":"\#(id)"}"#,
                 #"{"v":1,"id":"\#(id)","note":""# + String(repeating: "x", count: 70_000) + #""}"#] {
       XCTAssertThrowsError(try inbox.receive(payload: bad))
@@ -173,28 +183,43 @@ final class InboxTests: XCTestCase {
     XCTAssertEqual(try inbox.pending(), [])
   }
 
-  func testNothingIsAcknowledgedWhenStorageFails() throws {
-    let inbox = try WatchInbox(records: FailingRecords(), audio: temporaryFolder())
+  func testNothingIsAcknowledgedWhenStorageFails() {
+    vault.failing = true
     XCTAssertThrowsError(try inbox.receive(payload: plain))
   }
 
+  func testUnreadableRecordIsCountedNotHidden() throws {
+    try inbox.receive(payload: plain)
+    vault.failing = true
+    XCTAssertEqual(try inbox.pending(), [""])
+  }
+
   func testAudioMustArriveComplete() throws {
-    let inbox = try inbox(temporaryFolder())
     let payload = try contractText()
     XCTAssertThrowsError(try inbox.receive(payload: payload))
     XCTAssertThrowsError(try inbox.receive(payload: payload, file: audioFile("abc")))
     XCTAssertEqual(try inbox.pending(), [])
     try inbox.receive(payload: payload, file: audioFile("abcde"))
-    XCTAssertEqual(inbox.audioIDs(), [id])
-    XCTAssertEqual(try inbox.audioURL(id: id).map { try String(contentsOf: $0, encoding: .utf8) }, "abcde")
+    XCTAssertEqual(try inbox.audioIDs(), [id])
+  }
+
+  func testDecryptedAudioIsRemovedAfterPlaybackAndAtLaunch() throws {
+    try inbox.receive(payload: contractText(), file: audioFile("abcde"))
+    let first = inbox
+    let url = try first.openAudio(id: id)
+    XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "abcde")
+    first.clearPlayback()
+    XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    _ = try first.openAudio(id: id)
+    _ = inbox
+    XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "left over from an interrupted launch")
   }
 
   func testDeletedAudioDoesNotReturnWithARepeatedDelivery() throws {
-    let inbox = try inbox(temporaryFolder())
     try inbox.receive(payload: contractText(), file: audioFile("abcde"))
     try inbox.deleteAudio(id: id)
     try inbox.receive(payload: contractText(), file: audioFile("abcde"))
-    XCTAssertEqual(inbox.audioIDs(), [])
-    XCTAssertNil(try inbox.audioURL(id: id))
+    XCTAssertEqual(try inbox.audioIDs(), [])
+    XCTAssertThrowsError(try inbox.openAudio(id: id))
   }
 }
