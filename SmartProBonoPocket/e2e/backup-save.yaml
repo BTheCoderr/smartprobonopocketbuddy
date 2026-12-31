@@ -13,11 +13,16 @@ appId: com.bferrell514.smartpocketbuddy
 - inputText: "purple river 42"
 - tapOn: "Repeat password"
 - inputText: "purple river 43"
+# Return closes the keyboard, which otherwise covers the button.
+- pressKey: Enter
+- waitForAnimationToEnd
 - tapOn: { text: "Save a backup", index: 1 }
 - extendedWaitUntil: { visible: "The two passwords are different.", timeout: 10000 }
 - tapOn: "Repeat password"
 - eraseText
 - inputText: "purple river 42"
+- pressKey: Enter
+- waitForAnimationToEnd
 - tapOn: { text: "Save a backup", index: 1 }
 - extendedWaitUntil: { visible: "Save to Files", timeout: 30000 }
 - takeScreenshot: backup-2-share

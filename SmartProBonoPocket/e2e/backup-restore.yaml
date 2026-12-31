@@ -16,6 +16,8 @@ appId: com.bferrell514.smartpocketbuddy
 - waitForAnimationToEnd
 - tapOn: "Password for this backup"
 - inputText: "purple river 43"
+- pressKey: Enter
+- waitForAnimationToEnd
 - scrollUntilVisible: { element: "Open backup" }
 - tapOn: "Open backup"
 - extendedWaitUntil: { visible: "That password does not open this backup.*", timeout: 30000 }
@@ -23,6 +25,8 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: "Password for this backup"
 - eraseText
 - inputText: "purple river 42"
+- pressKey: Enter
+- waitForAnimationToEnd
 - scrollUntilVisible: { element: "Open backup" }
 - tapOn: "Open backup"
 - extendedWaitUntil: { visible: "Restore this backup.", timeout: 30000 }
