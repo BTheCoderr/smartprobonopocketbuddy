@@ -5,11 +5,21 @@ set -euo pipefail
 app=$1; out=$2; id=com.bferrell514.smartpocketbuddy
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
+# Small copies go in the log for reviewers who cannot download artifacts. Test data only.
+print_screens() {
+  # Maestro versions differ in where they save screenshots.
+  find ~/.maestro/tests -name '0*.png' -exec cp {} "$out" \;
+  for image in "$out"/*.png; do
+    [ -e "$image" ] || continue
+    sips -s format jpeg -s formatOptions 45 --resampleHeight 1100 "$image" --out /tmp/small.jpg >/dev/null
+    echo "=== SCREEN $(basename "$image" .png) $(base64 -i /tmp/small.jpg | tr -d '\n')"
+  done
+}
 started=$(date '+%Y-%m-%d %H:%M:%S')
 diagnose() {
   status=$?
-  [ "$status" = 0 ] && return
   set +e
+  if [ "$status" = 0 ]; then print_screens; return; fi
   echo "=== App running?"; xcrun simctl spawn booted launchctl list | grep "$id"
   echo "=== Text on screen"
   maestro hierarchy 2>/dev/null | grep -E '"(accessibilityText|text|title)" : "[^"]+"' | sort -u | cut -c1-200 | head -40
@@ -18,6 +28,7 @@ diagnose() {
   echo "=== App errors"
   xcrun simctl spawn booted log show --start "$started" --style compact --predicate 'process == "SmartProBono" AND (messageType == error OR messageType == fault OR subsystem == "com.facebook.react.log")' | tail -40 | cut -c1-400
   xcrun simctl io booted screenshot "$out/failure.png"
+  print_screens
 }
 trap diagnose EXIT
 xcrun simctl install booted "$app"
