@@ -8,18 +8,25 @@ struct CheckInView: View {
   }
 }
 
-/// The bottom line of both check-in screens. It must always be true.
+/// Sits between the two corner buttons on both check-in screens. It must always be true.
 private struct ReminderNote: View {
   @Environment(AppModel.self) private var model
   var body: some View {
-    Text(model.remindersAllowed ? "Reminds only you" : "Notifications off")
-      .font(.caption2)
-      .foregroundStyle(model.remindersAllowed ? Color.secondary : Theme.due)
-      .lineLimit(1)
-      .minimumScaleFactor(0.6)
-      .accessibilityLabel(model.remindersAllowed
-        ? "Reminds only you. No one else is contacted."
-        : "Notifications are off, so your Watch can’t remind you.")
+    GeometryReader { space in
+      Text(model.remindersAllowed ? "Reminds\nonly you" : "Notifications\noff")
+        .font(.system(size: 12))
+        .foregroundStyle(model.remindersAllowed ? Color.secondary : Theme.due)
+        .multilineTextAlignment(.center)
+        .lineLimit(2)
+        .minimumScaleFactor(0.7)
+        .frame(width: space.size.width - 112)
+        .position(x: space.size.width / 2, y: space.size.height - 25)
+        .accessibilityLabel(model.remindersAllowed
+          ? "Reminds only you. No one else is contacted."
+          : "Notifications are off, so your Watch can’t remind you.")
+    }
+    .ignoresSafeArea()
+    .allowsHitTesting(false)
   }
 }
 
@@ -33,7 +40,7 @@ private struct CheckInSetup: View {
   private var minutes: Int { CheckIn.choices[index] }
 
   var body: some View {
-    DialScreen(scale: 0.74) {
+    DialScreen(scale: 0.72, middle: 0.49) {
       Dial(progress: Double(min(minutes, 60)) / 60)
     } center: {
       DialButton(title: "\(minutes) min", detail: "Start") {
@@ -41,6 +48,7 @@ private struct CheckInSetup: View {
       }
       .accessibilityLabel("Start \(minutes) minute check-in")
     }
+    .overlay { ReminderNote() }
     .focusable()
     .digitalCrownRotation($position, from: 0, through: Double(last), by: 1, sensitivity: .low,
                           isContinuous: false, isHapticFeedbackEnabled: true)
@@ -49,7 +57,7 @@ private struct CheckInSetup: View {
         Button { position = Double(index - 1) } label: { Image(systemName: "minus").foregroundStyle(.white) }
           .disabled(index == 0)
           .accessibilityLabel("Less time")
-        ReminderNote()
+        Spacer()
         Button { position = Double(index + 1) } label: { Image(systemName: "plus").foregroundStyle(.white) }
           .disabled(index == last)
           .accessibilityLabel("More time")
@@ -67,7 +75,7 @@ private struct RunningCheckIn: View {
       let due = checkIn.isDue(at: context.date)
       let total = checkIn.endsAt.timeIntervalSince(checkIn.startedAt)
       let left = max(0, checkIn.endsAt.timeIntervalSince(context.date))
-      DialScreen(scale: 0.74) {
+      DialScreen(scale: 0.72, middle: 0.49) {
         Dial(color: due ? Theme.due : Theme.teal, progress: due ? 1 : left / total)
       } center: {
         VStack(spacing: 1) {
@@ -93,19 +101,19 @@ private struct RunningCheckIn: View {
         .minimumScaleFactor(0.5)
         .accessibilityElement(children: .combine)
       }
+      .overlay { if !due { ReminderNote() } }
     }
     .toolbar {
       ToolbarItemGroup(placement: .bottomBar) {
         Button { model.extendCheckIn() } label: {
-          Text("+\(CheckIn.extensionMinutes)").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+          Image(systemName: "goforward.\(CheckIn.extensionMinutes)").foregroundStyle(.white)
         }
         .accessibilityLabel("Add \(CheckIn.extensionMinutes) minutes")
-        ReminderNote()
+        Spacer()
         Button { model.endCheckIn() } label: {
           Image(systemName: "checkmark").foregroundStyle(Theme.ink)
         }
         .tint(Theme.teal)
-        .buttonStyle(.borderedProminent)
         .accessibilityLabel("I’m OK, end check-in")
       }
     }

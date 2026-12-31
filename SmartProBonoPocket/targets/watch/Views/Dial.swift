@@ -44,6 +44,8 @@ struct Dial: View {
 /// Centers a dial on the whole display, clear of the corner buttons.
 struct DialScreen<Ring: View, Center: View>: View {
   var scale: CGFloat = 0.8
+  /// Vertical center, as a share of the display height.
+  var middle: CGFloat = 0.53
   @ViewBuilder var ring: Ring
   @ViewBuilder var center: Center
 
@@ -55,7 +57,7 @@ struct DialScreen<Ring: View, Center: View>: View {
         center.frame(width: diameter * 0.7, height: diameter * 0.7)
       }
       .frame(width: diameter, height: diameter)
-      .position(x: space.size.width / 2, y: space.size.height * 0.53)
+      .position(x: space.size.width / 2, y: space.size.height * middle)
     }
     .ignoresSafeArea()
   }

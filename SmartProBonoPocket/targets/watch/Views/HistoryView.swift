@@ -25,7 +25,7 @@ struct HistoryView: View {
         Dial(count: 96, tick: 6, width: 1.5, progress: 0)
       } center: {
         VStack(spacing: 3) {
-          Text("No records").font(.headline)
+          Text("No records").font(.headline).multilineTextAlignment(.center)
           Text("Moments you mark appear here")
             .font(.caption2)
             .foregroundStyle(.secondary)
