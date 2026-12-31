@@ -1,0 +1,35 @@
+# Runs on a simulator seeded by vault-simulator.sh with one older plaintext note.
+appId: com.bferrell514.smartpocketbuddy
+---
+- launchApp
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
+- scrollUntilVisible: { element: "Incident toolkit, guided notes and practice", centerElement: true }
+- tapOn: "Incident toolkit, guided notes and practice"
+- assertVisible: "Document what matters."
+- takeScreenshot: 01-toolkit
+- scrollUntilVisible: { element: "Export all notes" }
+- takeScreenshot: 02-migrated-note
+- tapOn: "Accident.*Saved.*"
+- assertVisible: "Encrypted on this iPhone"
+- assertVisible: "(?s).*MIGRATEDMARKER.*"
+- takeScreenshot: 03-migrated-report
+- tapOn: "Back to toolkit"
+- scrollUntilVisible: { element: "Workplace incident", direction: UP }
+- tapOn: "Workplace incident"
+- scrollUntilVisible: { element: "What happened?", centerElement: true }
+- tapOn: { text: "What happened?", index: 1 }
+- inputText: "SAVEDMARKER fictional note"
+- hideKeyboard: { optional: true }
+- scrollUntilVisible: { element: "Save and review report" }
+- takeScreenshot: 04-editor
+- tapOn: "Save and review report"
+- extendedWaitUntil: { visible: "Encrypted on this iPhone", timeout: 15000 }
+- takeScreenshot: 05-saved
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
+- scrollUntilVisible: { element: "Incident toolkit, guided notes and practice", centerElement: true }
+- tapOn: "Incident toolkit, guided notes and practice"
+- scrollUntilVisible: { element: "Workplace incident.*Saved.*" }
+- tapOn: "Workplace incident.*Saved.*"
+- assertVisible: "(?s).*SAVEDMARKER.*"
