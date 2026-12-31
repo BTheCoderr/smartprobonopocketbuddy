@@ -163,6 +163,16 @@ export function SettingsScreen({ navigation }: Props) {
         <Text style={[styles.editLink, { color: theme.primary }]}>Edit</Text>
       </TouchableOpacity>
 
+      <TouchableOpacity
+        style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        onPress={() => navigation.navigate('Watch')}
+        accessibilityRole="button"
+        accessibilityLabel="Apple Watch"
+      >
+        <Text style={[styles.rowLabel, { color: theme.text }]}>Apple Watch</Text>
+        <Text style={[styles.editLink, { color: theme.primary }]}>Open</Text>
+      </TouchableOpacity>
+
       <Text style={[styles.sectionTitle, { color: theme.text }]}>Recording</Text>
       <Text style={[styles.rowHint, { color: theme.textMuted }]}>Emergency Mode preset</Text>
       <View style={styles.presetRow}>

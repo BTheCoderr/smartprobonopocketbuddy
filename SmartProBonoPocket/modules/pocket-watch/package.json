@@ -1,0 +1,6 @@
+{
+  "name": "pocket-watch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Receives Apple Watch captures on iPhone"
+}

@@ -6,6 +6,7 @@ import {
   clearRecordingRefsFromEvents,
   deleteAllEvents,
 } from '../storage/eventStorage';
+import { deleteAllWatchVoice } from '../features/watch';
 import { eraseIncidents } from '../features/incidents/vault';
 import { updateRecordingEventLink } from '../storage/recordingStorage';
 
@@ -123,6 +124,7 @@ export async function deleteAllRecordings(): Promise<void> {
   }
   await AsyncStorage.setItem(RECORDINGS_KEY, '[]');
   await clearRecordingRefsFromEvents();
+  await deleteAllWatchVoice();
 }
 
 /**
