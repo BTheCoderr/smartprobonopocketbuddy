@@ -7,6 +7,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 # Small copies go in the log for reviewers who cannot download artifacts. Test data only.
 print_screens() {
+  # Maestro versions differ in where they save screenshots.
+  find ~/.maestro/tests -name '0*.png' -exec cp {} "$out" \;
   for image in "$out"/*.png; do
     [ -e "$image" ] || continue
     sips -s format jpeg -s formatOptions 45 --resampleHeight 1100 "$image" --out /tmp/small.jpg >/dev/null

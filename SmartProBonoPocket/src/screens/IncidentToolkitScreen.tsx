@@ -172,7 +172,8 @@ export function IncidentToolkitScreen({ navigation }: NativeStackScreenProps<Roo
   const card = { backgroundColor: theme.surface, borderColor: theme.border };
   return (
     <KeyboardAvoidingView style={[styles.flex, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      {/* A new key starts each view at the top instead of keeping the last scroll position. */}
+      <ScrollView key={!editor ? 'list' : preview ? 'report' : 'edit'} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         {covered ? lockCard : editor ? <>
           {action('Back to toolkit', leaveEditor, false, busy)}
           <Text accessibilityRole="header" style={[styles.heading, { color: theme.text }]}>{INCIDENT_TYPES[editor.draft.type].title}</Text>
