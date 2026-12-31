@@ -17,7 +17,9 @@ store="$(xcrun simctl get_app_container booted "$id" data)/Library/Application S
 mkdir -p "$store"
 echo '{"@smartpocketbuddy_onboarding_complete":"true"}' > "$store/manifest.json"
 runs=$(mktemp -d)
-(cd "$out" && maestro test --test-output-dir "$runs" "$here/watch-screen.yaml")
+walk() { (cd "$out" && maestro test --test-output-dir "$runs" "$here/watch-screen.yaml") 2>&1 | tee "$runs/log"; }
+# Tries again only when Maestro's own driver never started, so the app was not tested at all.
+walk || { grep -q "iOS driver not ready in time" "$runs/log" && walk; }
 # The latest Maestro does not leave screenshots in the working directory, so look where it may put them.
 find "$out" "$runs" "$HOME/.maestro/tests" -name 'iphone-*.png' -exec cp {} "$out/" \; 2>/dev/null || true
 ls "$out"/iphone-*.png

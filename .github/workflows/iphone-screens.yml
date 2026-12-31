@@ -84,12 +84,14 @@ jobs:
       - name: Walk the screens and export a PDF
         env:
           MAESTRO_CLI_NO_ANALYTICS: "1"
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000" # ms; the first launch on a cold runner is slow
         run: |
           xcrun simctl bootstatus "$UDID" -b
           e2e/screens-simulator.sh "$RUNNER_TEMP/app/SmartProBono.app" "$RUNNER_TEMP/shots"
       - name: Check encrypted notes, then the locked, damaged and lost-key screens
         env:
           MAESTRO_CLI_NO_ANALYTICS: "1"
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000" # ms; the first launch on a cold runner is slow
         run: |
           xcrun simctl ui booted appearance light
           xcrun simctl ui booted content_size large
