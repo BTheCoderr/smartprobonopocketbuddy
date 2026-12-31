@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompositeNavigationProp, useFocusEffect } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -83,7 +83,10 @@ export function HomeScreen({ navigation }: Props) {
   return (
     <ScrollView style={{ backgroundColor: theme.background }}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 20 }]}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>How can we help?</Text>
+      <View style={styles.titleRow}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>How can we help?</Text>
+        <Image source={require('../../assets/mark.png')} style={styles.mark} resizeMode="contain" accessible={false} />
+      </View>
 
       <View style={styles.sessions}>
         <Pressable accessibilityRole="button" accessibilityLabel="Safety Mode. Prepare your location for a trusted contact and time the session."
@@ -121,7 +124,9 @@ export function HomeScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 32, gap: 28 },
-  title: { fontSize: 34, fontWeight: '700', letterSpacing: -0.6, paddingHorizontal: 4 },
+  title: { fontSize: 34, fontWeight: '700', letterSpacing: -0.6, flexShrink: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 4 },
+  mark: { width: 48, height: 39 },
   sessions: { gap: 12, marginTop: -8 },
   hero: { borderRadius: 22, borderCurve: 'continuous', padding: 20, gap: 28 },
   pressed: { opacity: 0.85 },

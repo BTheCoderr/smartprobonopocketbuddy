@@ -163,14 +163,8 @@ export function OnboardingScreen({ navigation }: Props) {
 
         {step === 0 && (
           <View style={styles.stepContent}>
+            <Image source={require('../../assets/splash-icon.png')} style={styles.logo} resizeMode="contain" accessible={false} />
             <Text style={[styles.title, { color: theme.text }]}>SmartProBono</Text>
-            <View style={[styles.logoContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <Image
-                source={require('../../assets/logo.png')}
-                style={styles.logo}
-                resizeMode="contain"
-              />
-            </View>
             <Text style={[styles.titleSmall, { color: theme.text }]}>Get set up in minutes</Text>
             <Text style={[styles.body, { color: theme.textMuted }]}>
               Set up the safety tools you want to use. You can document an incident without enabling recording, location or contacts.
@@ -295,19 +289,7 @@ const styles = StyleSheet.create({
   },
   stepContent: { flex: 1 },
   titleSmall: { fontSize: 22, fontWeight: '700', marginBottom: 12 },
-  logoContainer: {
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 24,
-    alignSelf: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  logo: { width: 64, height: 64 },
+  logo: { width: 200, height: 200, alignSelf: 'center', marginBottom: 8 },
   title: { fontSize: 32, letterSpacing: -0.5, fontWeight: '700', marginBottom: 12 },
   body: { fontSize: 16, lineHeight: 24, marginBottom: 24 },
   pickButton: {
