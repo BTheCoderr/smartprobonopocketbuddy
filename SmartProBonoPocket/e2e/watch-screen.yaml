@@ -2,7 +2,9 @@
 appId: com.bferrell514.smartpocketbuddy
 ---
 - launchApp
-- extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
+- extendedWaitUntil: { visible: "Recording disclosure", timeout: 60000 }
+- tapOn: "I understand"
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 15000 }
 - tapOn: "Settings.*"
 - scrollUntilVisible: { element: "Apple Watch.*", centerElement: true }
 - takeScreenshot: iphone-settings
