@@ -1,4 +1,5 @@
 import { ScenarioType } from '../types';
+import type { LiveSessionMode } from '../types/session';
 
 export type RootStackParamList = {
   Gate: undefined;
@@ -15,6 +16,9 @@ export type RootStackParamList = {
   HealthCheck: undefined;
   IncidentToolkit: undefined;
   DocumentReview: undefined;
+  StartSession: { mode: LiveSessionMode; scheduled?: boolean };
+  /** Carries an ID only. The screen reads the record itself, after the notes lock. */
+  RecordDetail: { kind: 'note' | 'session'; id: string };
 };
 
 export type TabParamList = {

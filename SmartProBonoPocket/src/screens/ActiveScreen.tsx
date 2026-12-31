@@ -470,7 +470,7 @@ function TravelActiveSession({ navigation, route }: Props) {
             style={[styles.endButton, { backgroundColor: theme.primaryAccent, marginTop: 20 }]}
             onPress={() => requestPermission()}
           >
-            <Text style={styles.endButtonText}>Allow camera</Text>
+            <Text style={[styles.endButtonText, { color: theme.onPrimary }]}>Allow camera</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.modalButton, { borderColor: theme.border, marginTop: 16 }]}
@@ -588,9 +588,9 @@ function TravelActiveSession({ navigation, route }: Props) {
         accessibilityLabel="End Travel Mode"
       >
         {ending || stopping ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={theme.onPrimary} />
         ) : (
-          <Text style={styles.endButtonText}>End Travel Mode</Text>
+          <Text style={[styles.endButtonText, { color: theme.onPrimary }]}>End Travel Mode</Text>
         )}
       </TouchableOpacity>
 
@@ -1080,9 +1080,9 @@ function SafetyActiveSession({ navigation, route }: Props) {
         accessibilityLabel={isKidTrack ? 'End Kid Track' : 'End Safety Mode'}
       >
         {ending ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={theme.onPrimary} />
         ) : (
-          <Text style={styles.endButtonText}>
+          <Text style={[styles.endButtonText, { color: theme.onPrimary }]}>
             {isKidTrack ? 'End Kid Track' : 'End Safety Mode'}
           </Text>
         )}

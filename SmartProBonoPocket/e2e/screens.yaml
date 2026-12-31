@@ -1,0 +1,51 @@
+# Walks the redesigned screens on a simulator seeded by screens-simulator.sh. All data is fictional.
+appId: com.bferrell514.smartpocketbuddy
+---
+- launchApp
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
+- takeScreenshot: ${THEME}-01-home
+- tapOn: "Travel Mode.*"
+- extendedWaitUntil: { visible: "Start Travel Mode.*", timeout: 10000 }
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-02-start-travel
+- tapOn: "Cancel"
+- tapOn: "Timeline.*"
+- extendedWaitUntil: { visible: "Accident.*", timeout: 15000 }
+- takeScreenshot: ${THEME}-03-timeline
+- tapOn: "Accident.*"
+- extendedWaitUntil: { visible: "You wrote", timeout: 10000 }
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-04-note
+- tapOn: "Back"
+- tapOn: "Evening walk.*"
+- extendedWaitUntil: { visible: "Saved by this device", timeout: 10000 }
+- waitForAnimationToEnd
+- assertVisible: { text: "Play.*", enabled: true }
+- takeScreenshot: ${THEME}-05-session
+- tapOn: "Back"
+- tapOn: "Select"
+- tapOn: "Accident.*"
+- tapOn: "Evening walk.*"
+- takeScreenshot: ${THEME}-06-select
+- tapOn: "Export PDF"
+- extendedWaitUntil: { visible: "Export as PDF.*", timeout: 5000 }
+- takeScreenshot: ${THEME}-07-export
+- tapOn: "Export without locations"
+- extendedWaitUntil: { visible: ".*SmartProBono records.*", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-08-share
+- tapOn: { text: "Close", optional: true }
+- swipe: { start: "50%, 45%", end: "50%, 98%" }
+- extendedWaitUntil: { visible: "2 selected", timeout: 10000 }
+- tapOn: "Done"
+- tapOn: "Settings.*"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-09-settings
+- tapOn: "Record, tab.*"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-10-record
+- tapOn: "Home.*"
+- scrollUntilVisible: { element: "Family and Kid Track.*" }
+- tapOn: "Family and Kid Track.*"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-11-family

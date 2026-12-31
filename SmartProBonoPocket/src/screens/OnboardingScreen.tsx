@@ -12,6 +12,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
+  Switch,
   Linking,
 } from 'react-native';
 import * as Contacts from 'expo-contacts';
@@ -217,20 +218,7 @@ export function OnboardingScreen({ navigation }: Props) {
             </TouchableOpacity>
             <View style={[styles.toggleRow, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               <Text style={[styles.toggleLabel, { color: theme.text }]}>Enable recording in Safety Mode</Text>
-              <TouchableOpacity
-                style={[
-                  styles.toggle,
-                  { backgroundColor: recordingOn ? theme.primaryAccent : theme.border },
-                ]}
-                onPress={() => setRecordingOn(!recordingOn)}
-              >
-                <View
-                  style={[
-                    styles.toggleKnob,
-                    recordingOn && styles.toggleKnobOn,
-                  ]}
-                />
-              </TouchableOpacity>
+              <Switch accessibilityLabel="Enable recording in Safety Mode" value={recordingOn} onValueChange={setRecordingOn} trackColor={{ true: theme.primaryAccent }} />
             </View>
           </View>
         )}
@@ -320,7 +308,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   logo: { width: 64, height: 64 },
-  title: { fontSize: 24, fontWeight: '700', marginBottom: 12 },
+  title: { fontSize: 32, letterSpacing: -0.5, fontWeight: '700', marginBottom: 12 },
   body: { fontSize: 16, lineHeight: 24, marginBottom: 24 },
   pickButton: {
     borderWidth: 1,
@@ -351,23 +339,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   toggleLabel: { fontSize: 16, flex: 1 },
-  toggle: {
-    width: 50,
-    height: 30,
-    borderRadius: 15,
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  toggleKnob: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#FFF',
-    alignSelf: 'flex-start',
-  },
-  toggleKnobOn: {
-    alignSelf: 'flex-end',
-  },
   allowButton: { marginBottom: 12 },
   hint: { fontSize: 14, marginTop: 8 },
   footer: {

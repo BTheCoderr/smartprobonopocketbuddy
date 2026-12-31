@@ -58,7 +58,7 @@ function ToastOverlay() {
       style={[styles.toast, { top: insets.top + 8, backgroundColor: bg }]}
       accessibilityRole="alert"
     >
-      <Text style={styles.toastText} numberOfLines={3}>
+      <Text style={[styles.toastText, { color: theme.onPrimary }]} numberOfLines={3}>
         {ctx._current.message}
       </Text>
     </TouchableOpacity>

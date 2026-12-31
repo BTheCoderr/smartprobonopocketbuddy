@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
+import { currentRecordingUri } from '../utils/recordingPath';
 
 const RECORDINGS_KEY = '@smartpocketbuddy_recordings';
 const MAX_RECORDINGS = 20;
@@ -78,7 +79,8 @@ export async function getRecordings(): Promise<RecordingMeta[]> {
   try {
     const raw = await AsyncStorage.getItem(RECORDINGS_KEY);
     const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list : [];
+    if (!Array.isArray(list)) return [];
+    return list.map((r: RecordingMeta) => (typeof r?.uri === 'string' ? { ...r, uri: currentRecordingUri(r.uri, FileSystem.documentDirectory) } : r));
   } catch {
     return [];
   }

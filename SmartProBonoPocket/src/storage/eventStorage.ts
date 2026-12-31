@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
 import { ScenarioType } from '../types';
+import { currentRecordingUri } from '../utils/recordingPath';
 import type { RoutePoint } from '../types/session';
 
 const EVENTS_KEY = '@smartprobono_safety_events';
-const MAX_EVENTS = 10;
+export const MAX_EVENTS = 10;
 
 export interface SafetyEvent {
   id: string;
@@ -44,20 +46,11 @@ function parseStoredEvent(raw: unknown): SafetyEvent | null {
     scenario: scenario as ScenarioType,
     timestamp: e.timestamp,
     locationLink: typeof e.locationLink === 'string' ? e.locationLink : undefined,
-    recordingUri: typeof e.recordingUri === 'string' ? e.recordingUri : undefined,
+    recordingUri: typeof e.recordingUri === 'string' ? currentRecordingUri(e.recordingUri, FileSystem.documentDirectory) : undefined,
     status,
     label: typeof e.label === 'string' ? e.label : undefined,
     route,
   };
-}
-
-/** One-line summary for History (point count + start/end coordinates). */
-export function summarizeRouteForHistory(route?: RoutePoint[] | null): string | null {
-  if (!route?.length) return null;
-  const n = route.length;
-  const first = route[0];
-  const last = route[n - 1];
-  return `${n} pts · ${first.lat.toFixed(3)},${first.lng.toFixed(3)} → ${last.lat.toFixed(3)},${last.lng.toFixed(3)}`;
 }
 
 export async function getSafetyEvents(): Promise<SafetyEvent[]> {

@@ -1,32 +1,46 @@
 /**
- * Smart ProBono brand colors — institutional, calm tone
- * Primary: deep navy | Accent: teal gradient | Background: soft off-white
+ * PocketBuddy palette: graphite, navy and teal.
+ * Dark mode uses true black behind graphite surfaces for OLED displays.
+ * Text pairs meet WCAG AA (4.5:1). tests/theme.test.cjs checks them.
  */
 export const colors = {
   light: {
-    background: '#F7F9FB',
+    background: '#F2F4F6',
     surface: '#FFFFFF',
-    primary: '#0F2B46',
-    primaryAccent: '#3FAE9D',
-    text: '#0F2B46',
-    textMuted: '#5C7A85',
-    border: '#E2E8EC',
-    recordingDot: '#2F9E8F',
-    error: '#E53935',
+    /** Pressed rows and quiet fills. */
+    fill: '#E6EAED',
+    primary: '#12324A',
+    primaryAccent: '#0B7468',
+    text: '#0E1B26',
+    textMuted: '#566470',
+    border: '#D8DEE3',
+    recordingDot: '#D32F2F',
+    error: '#C62828',
     onPrimary: '#FFFFFF',
+    /** The one emphasized surface on a screen. */
+    hero: '#12324A',
+    onHero: '#FFFFFF',
+    onHeroMuted: '#BFD0DC',
+    heroAccent: '#7FE0D0',
     shadow: '#000000',
   },
   dark: {
-    background: '#0F1920',
-    surface: '#1A2A35',
-    primary: '#3FAE9D',
-    primaryAccent: '#3FAE9D',
-    text: '#E8F4F2',
-    textMuted: '#8BA5A0',
-    border: '#2A3D47',
-    recordingDot: '#2F9E8F',
-    error: '#EF5350',
-    onPrimary: '#FFFFFF',
+    background: '#000000',
+    surface: '#15191D',
+    fill: '#242B31',
+    primary: '#58CDBB',
+    primaryAccent: '#58CDBB',
+    text: '#F1F4F6',
+    textMuted: '#9BA7B1',
+    border: '#2B333A',
+    recordingDot: '#FF5A52',
+    error: '#FF7A73',
+    onPrimary: '#04211D',
+    hero: '#12303F',
+    onHero: '#FFFFFF',
+    onHeroMuted: '#B4C8D4',
+    heroAccent: '#7FE0D0',
     shadow: '#000000',
   },
 };
+export type Theme = typeof colors.light;

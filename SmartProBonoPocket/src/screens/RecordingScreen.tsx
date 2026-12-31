@@ -451,7 +451,7 @@ export function RecordingScreen({ navigation, route }: Props) {
             style={[styles.startButton, { backgroundColor: theme.primaryAccent, marginTop: 24 }]}
             onPress={requestPermission}
           >
-            <Text style={styles.startButtonText}>Allow camera</Text>
+            <Text style={[styles.startButtonText, { color: theme.onPrimary }]}>Allow camera</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.backButton, { borderColor: theme.border, backgroundColor: theme.surface, marginTop: 16 }]}
@@ -497,7 +497,7 @@ export function RecordingScreen({ navigation, route }: Props) {
               onPress={startVideoRecording}
               disabled={!cameraReady}
             >
-              <Text style={styles.startButtonText}>
+              <Text style={[styles.startButtonText, { color: theme.onPrimary }]}>
                 {cameraReady ? 'Start Video' : 'Loading camera…'}
               </Text>
             </TouchableOpacity>
@@ -581,7 +581,7 @@ export function RecordingScreen({ navigation, route }: Props) {
           style={[styles.startButton, { backgroundColor: theme.primaryAccent }]}
           onPress={startRecording}
         >
-          <Text style={styles.startButtonText}>
+          <Text style={[styles.startButtonText, { color: theme.onPrimary }]}>
             {modeLabel === 'Audio' ? 'Start Audio Recording' : 'Start Recording'}
           </Text>
         </TouchableOpacity>

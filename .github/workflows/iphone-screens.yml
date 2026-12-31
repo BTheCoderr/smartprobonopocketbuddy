@@ -1,0 +1,87 @@
+name: iPhone screens
+
+on:
+  pull_request:
+    branches: [upgrade/pocketbuddy-v2]
+    paths:
+      - 'SmartProBonoPocket/**'
+      - '.github/workflows/iphone-screens.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: iphone-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: SmartProBonoPocket
+
+jobs:
+  checks:
+    name: Typecheck and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: SmartProBonoPocket/package-lock.json }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+
+  screens:
+    name: Build, walk and photograph the app (simulator)
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: SmartProBonoPocket/package-lock.json }
+      - run: npm ci
+      - name: Generate the iOS project
+        run: |
+          npx expo prebuild --platform ios --no-install
+          # Test this commit's JavaScript, never a downloaded update.
+          /usr/libexec/PlistBuddy -c 'Set :EXUpdatesEnabled false' ios/*/Supporting/Expo.plist
+          cd ios && pod install
+      - name: Start a simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | node -e "const d=JSON.parse(require('fs').readFileSync(0)).devices;const p=Object.entries(d).filter(([k])=>k.includes('iOS')).flatMap(([,v])=>v).filter(x=>/^iPhone/.test(x.name));console.log((p.find(x=>/^iPhone 17$/.test(x.name))||p[p.length-1]).udid)")
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+      - name: Compile the app
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/*.xcworkspace -scheme SmartProBono -configuration Release \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO build > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -nE "error:|BUILD FAILED" "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          tail -3 "$RUNNER_TEMP/build.log"
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Walk the screens and export a PDF
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          e2e/screens-simulator.sh "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app "$RUNNER_TEMP/shots"
+      - name: Print small copies for reviewers without artifact access
+        if: always()
+        run: |
+          xcrun simctl io booted screenshot "$RUNNER_TEMP/shots/zz-last.png" || true
+          for file in "$RUNNER_TEMP"/shots/*.png; do
+            sips -s format jpeg -s formatOptions 60 -Z 1100 "$file" --out /tmp/screen.jpg >/dev/null
+            echo "SCREEN $(basename "$file" .png) $(base64 -i /tmp/screen.jpg | tr -d '\n')"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screens
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
