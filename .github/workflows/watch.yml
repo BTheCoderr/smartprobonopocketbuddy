@@ -103,6 +103,7 @@ jobs:
       - name: Open the Apple Watch page in the simulator
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000' # ms; the first launch on a cold runner is slow
         run: |
           curl -fsSL -o /tmp/maestro.zip https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip
           unzip -q /tmp/maestro.zip -d /tmp && export PATH="/tmp/maestro/bin:$PATH"
