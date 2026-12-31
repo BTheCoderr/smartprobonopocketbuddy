@@ -6,6 +6,7 @@ import {
   clearRecordingRefsFromEvents,
   deleteAllEvents,
 } from '../storage/eventStorage';
+import { eraseIncidents } from '../features/incidents/vault';
 import { updateRecordingEventLink } from '../storage/recordingStorage';
 
 const RECORDINGS_KEY = '@smartpocketbuddy_recordings';
@@ -137,6 +138,7 @@ export async function eraseEverything(): Promise<void> {
  * Use this before taking App Store screenshots.
  */
 export async function resetAppForScreenshots(): Promise<void> {
+  await eraseIncidents();
   await deleteAllRecordings();
   await deleteAllEvents();
   const keys = await AsyncStorage.getAllKeys();

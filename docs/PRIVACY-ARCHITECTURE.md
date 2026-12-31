@@ -1,0 +1,31 @@
+# Incident vault
+
+## What is protected
+Incident notes only. Session history (including locations), trusted contacts, medical notes, settings and phone recordings still use ordinary app storage protected by iOS, not this vault.
+
+## How it works
+- `modules/pocket-vault/ios/VaultEngine.swift` seals each record with AES-256-GCM through Apple CryptoKit, using a new nonce for every write. The collection, record ID and key ID are authenticated, so files cannot be altered or swapped unnoticed.
+- One 256-bit key is held in the iOS Keychain and is never passed to JavaScript.
+- Each write goes to a temporary file, is flushed, then renamed. A second sealed copy is used if the first is damaged. A record is reported as saved only after it has been read back and compared.
+- There is no plaintext fallback. If the native module or key is unavailable, saving fails and the draft stays on screen.
+- `src/features/incidents/store.ts` handles ordering, migration and Watch imports. `vault.ts` exports the single shared instance.
+
+## Migration
+Old notes are sealed and verified one by one, and the plaintext is deleted only after all of them pass. An interruption at any step restarts safely. Notes that cannot be parsed are left unchanged and the screen says so. Deleting the plaintext does not erase older device backups or guarantee physical erasure from flash storage.
+
+## Decisions
+| Question | Choice | Consequence |
+| --- | --- | --- |
+| When can the key be read? | After the first unlock following a restart | Capture and Watch delivery work while the phone is locked. This is weaker than requiring the phone to be unlocked. |
+| Does the key move to a new iPhone? | Yes, with an encrypted computer backup or direct iPhone transfer. It is not put in iCloud Keychain. | Restoring an iCloud backup to a different iPhone can bring the sealed files without the key. Those notes then cannot be opened. |
+| What if the key is lost? | Block, explain, and offer an explicit reset | A replacement key is never created silently. There is no recovery service. |
+| Is Face ID required? | Optional, with the passcode as fallback | It hides saved notes in the app and relocks in the background. It is an access check, not part of the encryption. New notes can be written while locked. |
+| Exports | Share one note or all notes as plain text, after a warning | Exports are not encrypted. A password-protected backup is the main missing protection against key loss. |
+
+## Limits
+The vault does not protect against a compromised or jailbroken unlocked phone, does not detect a whole file being replaced by its own older version, and does not prove when or by whom a note was written. Record IDs and counts are visible in file names. IDs of deleted Watch notes are kept so a repeated delivery cannot restore them.
+
+## Tests
+- `npm test`: store, migration interruption, damage reporting, key loss, Watch import.
+- `swift test` in `modules/pocket-vault`: encryption, tampering, damage, locked and lost keys, and the real Keychain on macOS.
+- `e2e/vault-simulator.sh`: migration, save and relaunch in the compiled app, then a search of its files for plaintext.
