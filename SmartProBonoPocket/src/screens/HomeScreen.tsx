@@ -273,42 +273,14 @@ export function HomeScreen({ navigation }: Props) {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
-        <Text style={[styles.heroTagline, { color: theme.primaryAccent }]}>HERE WHEN IT MATTERS</Text>
-        <Text style={[styles.appTitle, { color: theme.text }]}>SmartProBono</Text>
-        <View style={[styles.logoContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <Image
-            source={require('../../assets/logo.png')}
-            style={styles.logo}
-            resizeMode="contain"
-            accessible
-            accessibilityLabel="Smart ProBono logo"
-          />
+        <View style={styles.brandRow}>
+          <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" accessible accessibilityLabel="SmartProBono logo" />
+          <Text style={[styles.brandName, { color: theme.text }]}>SmartProBono</Text>
         </View>
-        <Text style={[styles.heroBody, { color: theme.textMuted }]}>
-          Document important moments and choose what to share with trusted contacts. This app does not dispatch emergency services.
-        </Text>
-        {!hasContact && (
-          <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-            Set your emergency contact to get started
-          </Text>
-        )}
+        <Text accessibilityRole="header" style={[styles.appTitle, { color: theme.text }]}>How can we help?</Text>
+        <Text style={[styles.heroBody, { color: theme.textMuted }]}>Document important moments and choose what to share. This app does not dispatch emergency services.</Text>
+        {!hasContact && <Text style={[styles.subtitle, { color: theme.textMuted }]}>Add a trusted contact for safety and travel sessions, or start documenting now.</Text>}
       </View>
-
-      <TouchableOpacity
-        style={[styles.familyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        onPress={() => navigation.navigate('FamilyHub')}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityLabel="Family and Kid Track"
-      >
-        <View style={styles.familyCardTextWrap}>
-          <Text style={[styles.familyCardTitle, { color: theme.text }]}>Family & Kid Track</Text>
-          <Text style={[styles.familyCardSubtitle, { color: theme.textMuted }]}>
-            Schedules, trusted contacts, and reminders on this device.
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={22} color={theme.primaryAccent} />
-      </TouchableOpacity>
 
       <View style={styles.ctaSection}>
         <Button
@@ -339,6 +311,36 @@ export function HomeScreen({ navigation }: Props) {
           textStyle={styles.kidTrackButtonText}
         />
       </View>
+
+      <TouchableOpacity
+        style={[styles.incidentCard, { backgroundColor: '#123B48' }]}
+        onPress={() => navigation.navigate('IncidentToolkit')}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Incident toolkit, guided notes and practice"
+      >
+        <Ionicons name="document-text-outline" size={29} color="#B8F0E4" />
+        <View style={styles.familyCardTextWrap}>
+          <Text style={[styles.familyCardTitle, { color: '#FFFFFF' }]}>Incident toolkit</Text>
+          <Text style={[styles.familyCardSubtitle, { color: '#D2E8E9' }]}>Guided notes, saved reports and practice. Works offline.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.familyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        onPress={() => navigation.navigate('FamilyHub')}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Family and Kid Track"
+      >
+        <View style={styles.familyCardTextWrap}>
+          <Text style={[styles.familyCardTitle, { color: theme.text }]}>Family & Kid Track</Text>
+          <Text style={[styles.familyCardSubtitle, { color: theme.textMuted }]}>
+            Schedules, trusted contacts, and reminders on this device.
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={22} color={theme.primaryAccent} />
+      </TouchableOpacity>
 
       <Modal visible={showDisclosure} transparent animationType="fade">
         <View style={styles.modalOverlay}>
@@ -380,7 +382,7 @@ export function HomeScreen({ navigation }: Props) {
             <View style={styles.bulletList}>
               <Text style={[styles.bullet, { color: theme.text }]}>• Prepare location information for sharing</Text>
               {recordingEnabled && (
-                <Text style={[styles.bullet, { color: theme.text }]}>• Start audio recording</Text>
+                <Text style={[styles.bullet, { color: theme.text }]}>• Request audio recording</Text>
               )}
               {calmGuidanceEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>}
             </View>
@@ -555,9 +557,12 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   header: {
-    alignItems: 'center',
-    marginBottom: SECTION_SPACING * 2,
+    alignItems: 'stretch',
+    marginBottom: 16,
   },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 20 },
+  brandName: { fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  incidentCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18, borderRadius: 20, marginTop: 20, marginBottom: 16 },
   heroTagline: {
     fontSize: 12,
     fontWeight: '700',
@@ -566,17 +571,15 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   appTitle: {
-    fontSize: 28,
-    fontWeight: '700',
-    marginBottom: SECTION_SPACING,
-    textAlign: 'center',
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    marginBottom: 8,
   },
   heroBody: {
     fontSize: 16,
     lineHeight: 24,
     fontWeight: '500',
-    textAlign: 'center',
-    paddingHorizontal: 8,
     marginTop: 4,
   },
   logoContainer: {
@@ -591,14 +594,12 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   logo: {
-    width: 110,
-    height: 110,
+    width: 38,
+    height: 38,
   },
   subtitle: {
     fontSize: 15,
     fontWeight: '500',
-    textAlign: 'center',
-    paddingHorizontal: 16,
     marginTop: 12,
   },
   familyCard: {

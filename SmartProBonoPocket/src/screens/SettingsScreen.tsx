@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -42,7 +42,9 @@ type Props = {
 export function SettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const [recordingOn, setRecordingOn] = useState(true);
+  const [recordingOn, setRecordingOn] = useState(false);
+  const [recordingSaving, setRecordingSaving] = useState(false);
+  const recordingSaveRef = useRef(false);
   const [autoShareOn, setAutoShareOn] = useState(false);
   const [pipOn, setPipOn] = useState(false);
   const [hasContact, setHasContact] = useState(false);
@@ -57,7 +59,7 @@ export function SettingsScreen({ navigation }: Props) {
 
   const refreshSettings = useCallback(() => {
     void getEmergencyContact().then((c) => setHasContact(!!c));
-    void getRecordingEnabled().then(setRecordingOn);
+    void getRecordingEnabled().then(value => { if (!recordingSaveRef.current) setRecordingOn(value); }).catch(() => setRecordingOn(false));
     void getAutoShare().then(setAutoShareOn);
     void getPipModeEnabled().then(setPipOn);
     void getPresetMode().then(setPreset);
@@ -70,9 +72,20 @@ export function SettingsScreen({ navigation }: Props) {
     }, [refreshSettings])
   );
 
-  const handleRecordingToggle = (v: boolean) => {
-    setRecordingOn(v);
-    setRecordingEnabled(v);
+  const handleRecordingToggle = async (v: boolean) => {
+    if (recordingSaveRef.current) return;
+    recordingSaveRef.current = true;
+    setRecordingSaving(true);
+    try {
+      await setRecordingEnabled(v);
+      setRecordingOn(v);
+    } catch {
+      setRecordingOn(await getRecordingEnabled());
+      Alert.alert('Could not save recording preference', 'The change was not confirmed. Please try again before starting a recording session.');
+    } finally {
+      recordingSaveRef.current = false;
+      setRecordingSaving(false);
+    }
   };
 
   const handleAutoShareToggle = (v: boolean) => {
@@ -193,7 +206,7 @@ export function SettingsScreen({ navigation }: Props) {
       </Text>
       <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Text style={[styles.rowLabel, { color: theme.text }]}>Recording enabled</Text>
-        <Switch value={recordingOn} onValueChange={handleRecordingToggle} accessibilityLabel="Recording enabled" />
+        <Switch value={recordingOn} disabled={recordingSaving} onValueChange={handleRecordingToggle} accessibilityLabel="Recording enabled" />
       </View>
       <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Text style={[styles.rowLabel, { color: theme.text }]}>Auto-share to emergency contact after stop</Text>

@@ -10,6 +10,7 @@ import { SetupContactScreen } from '../screens/SetupContactScreen';
 import { KidScheduleScreen } from '../screens/KidScheduleScreen';
 import { FamilyHubScreen } from '../screens/FamilyHubScreen';
 import { ActiveScreen } from '../screens/ActiveScreen';
+import { IncidentToolkitScreen } from '../screens/IncidentToolkitScreen';
 import { HealthCheckScreen } from '../screens/HealthCheckScreen';
 import { colors } from '../theme/colors';
 
@@ -80,6 +81,11 @@ export function RootNavigator() {
           name="Active"
           component={ActiveScreen}
           options={{ title: 'Safety Mode', headerBackVisible: false }}
+        />
+        <Stack.Screen
+          name="IncidentToolkit"
+          component={IncidentToolkitScreen}
+          options={{ title: 'Incident toolkit' }}
         />
         <Stack.Screen
           name="HealthCheck"
