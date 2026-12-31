@@ -82,6 +82,7 @@ export type StartSessionResult = {
 export type SessionSnapshotListener = (snapshot: SessionSnapshot) => void;
 
 let currentSession: ActiveSession | null = null;
+let sessionStarting = false;
 let runtimeState: LiveSessionRuntimeState | null = null;
 let runtimeUnsubscribe: (() => void) | null = null;
 let appStateSub: { remove?: () => void } | null = null;
@@ -217,10 +218,18 @@ export async function startSession(
   type: SessionType,
   options: SessionStartOptions = {}
 ): Promise<StartSessionResult> {
-  if (currentSession?.isActive) {
-    throw new Error(`A ${currentSession.type} session is already active.`);
+  if (sessionStarting || currentSession?.isActive) {
+    throw new Error('A session is already starting or active.');
   }
+  sessionStarting = true;
+  try {
+    return await startSessionInternal(type, options);
+  } finally {
+    sessionStarting = false;
+  }
+}
 
+async function startSessionInternal(type: SessionType, options: SessionStartOptions): Promise<StartSessionResult> {
   trackEvent('session.start_attempt', { type });
 
   const startedAt = Date.now();
@@ -366,8 +375,11 @@ export function isSessionActive(type?: SessionType): boolean {
 }
 
 export function getCalmPrompts(type: SessionType): string[] {
-  if (type === 'travel' || type === 'kid_track') {
-    return ['Hands visible', 'Speak slowly', 'Ask before reaching'];
+  if (type === 'travel') {
+    return ['Keep your attention on the road', 'Stop somewhere safe before using your phone', 'Contact help when safe'];
+  }
+  if (type === 'kid_track') {
+    return ['Confirm your check-in arrangements', 'Keep contact details available', 'Share only what is necessary'];
   }
 
   return ['Stay aware', 'Keep distance if possible', 'Call for help if needed'];
