@@ -378,11 +378,13 @@ export function HomeScreen({ navigation }: Props) {
 
       <Modal visible={showConfirm} transparent animationType="slide">
         <TouchableOpacity
+          accessible={false}
           style={styles.bottomSheetOverlay}
           activeOpacity={1}
           onPress={handleCancel}
         >
           <TouchableOpacity
+            accessible={false}
             style={[styles.bottomSheet, { backgroundColor: theme.surface }]}
             activeOpacity={1}
             onPress={() => {}}
@@ -420,11 +422,13 @@ export function HomeScreen({ navigation }: Props) {
 
       <Modal visible={showScheduleKidPrompt} transparent animationType="slide">
         <TouchableOpacity
+          accessible={false}
           style={styles.bottomSheetOverlay}
           activeOpacity={1}
           onPress={handleScheduleKidCancel}
         >
           <TouchableOpacity
+            accessible={false}
             style={[styles.bottomSheet, { backgroundColor: theme.surface }]}
             activeOpacity={1}
             onPress={() => {}}
@@ -456,11 +460,13 @@ export function HomeScreen({ navigation }: Props) {
 
       <Modal visible={showKidConfirm} transparent animationType="slide">
         <TouchableOpacity
+          accessible={false}
           style={styles.bottomSheetOverlay}
           activeOpacity={1}
           onPress={handleKidCancel}
         >
           <TouchableOpacity
+            accessible={false}
             style={[styles.bottomSheet, { backgroundColor: theme.surface }]}
             activeOpacity={1}
             onPress={() => {}}
@@ -489,11 +495,13 @@ export function HomeScreen({ navigation }: Props) {
 
       <Modal visible={showTravelConfirm} transparent animationType="slide">
         <TouchableOpacity
+          accessible={false}
           style={styles.bottomSheetOverlay}
           activeOpacity={1}
           onPress={handleTravelCancel}
         >
           <TouchableOpacity
+            accessible={false}
             style={[styles.bottomSheet, { backgroundColor: theme.surface }]}
             activeOpacity={1}
             onPress={() => {}}

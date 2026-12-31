@@ -6,15 +6,13 @@ app=$1; out=$2; id=com.bferrell514.smartpocketbuddy
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 personal=
+screen_text() {
+  echo "=== Text on screen"
+  maestro hierarchy 2>/dev/null | grep -E '"(accessibilityText|text|title)" : "[^"]+"' | sort -u | cut -c1-200 | head -40 || true
+}
 finish() {
-  status=$?
   set +e
   [ -n "$personal" ] && chmod 755 "$personal"
-  if [ "$status" != 0 ]; then
-    echo "=== Text on screen"
-    maestro hierarchy 2>/dev/null | grep -E '"(accessibilityText|text|title)" : "[^"]+"' | sort -u | cut -c1-200 | head -40
-    xcrun simctl io booted screenshot "$out/emergency-failure.png"
-  fi
   find ~/.maestro/tests \( -name 'damaged-*.png' -o -name 'lostkey-*.png' -o -name 'storage-*.png' \) -exec cp {} "$out" \;
   for image in "$out"/{damaged,lostkey,storage,emergency}-*.png; do
     [ -e "$image" ] || continue
@@ -48,22 +46,31 @@ for _ in $(seq 60); do [ -s "$contact.pbm" ] && break; sleep 1; done
 sleep 2; stop
 cd "$out"
 
+# Each case runs even if an earlier one failed, because a full build takes a long time.
+failed=0
+check() { # Usage: check <name> <success message> <maestro arguments>
+  local name=$1 message=$2; shift 2
+  if maestro test "$@"; then echo "PASS: $message"; else
+    failed=1
+    echo "FAIL: $name"
+    screen_text
+    xcrun simctl io booted screenshot "$out/emergency-$name.png"
+  fi
+  stop
+}
+
 echo "--- Storage cannot be written"
 chmod 555 "$personal"
-maestro test "$here/emergency-storage.yaml"
-stop
+check storage "a session started while storage could not be written" "$here/emergency-storage.yaml"
 chmod 755 "$personal"
-echo "PASS: a session started while storage could not be written"
 
 echo "--- Contact damaged"
 for copy in "$contact.pbv" "$contact.pbm"; do echo damaged > "$copy"; done
-maestro test -e CASE=damaged -e PROBLEM="Some saved data is damaged" "$here/emergency.yaml"
-stop
-echo "PASS: damaged contact explained, session started, contact added again"
+check damaged "damaged contact explained, session started, contact added again" -e CASE=damaged -e PROBLEM="Some saved data is damaged" "$here/emergency.yaml"
 
 echo "--- Key lost"
 xcrun simctl keychain booted reset
-maestro test -e CASE=lostkey -e PROBLEM="Add your contacts again" "$here/emergency.yaml"
-stop
+check lostkey "lost key explained, session started, contact added again" -e CASE=lostkey -e PROBLEM="Add your contacts again" "$here/emergency.yaml"
+
 if grep -rlE 'NEWCONTACTMARKER' "$data"; then echo "FAIL: contact found unencrypted"; exit 1; fi
-echo "PASS: lost key explained, session started, contact added again and sealed"
+exit "$failed"
