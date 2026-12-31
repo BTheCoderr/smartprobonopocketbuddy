@@ -51,7 +51,7 @@ export function HomeScreen({ navigation }: Props) {
   const [showScheduleKidPrompt, setShowScheduleKidPrompt] = useState(false);
   const [travelArrivalMinutes, setTravelArrivalMinutes] = useState<ArrivalChoice>(0);
   const [starting, setStarting] = useState(false);
-  const [recordingEnabled, setRecordingEnabled] = useState(true);
+  const [recordingEnabled, setRecordingEnabled] = useState(false);
   const [calmGuidanceEnabled, setCalmGuidanceEnabled] = useState(true);
   const hasContactRef = useRef(false);
   const modalBlockRef = useRef(false);
@@ -92,7 +92,7 @@ export function HomeScreen({ navigation }: Props) {
         } catch {
           setHasContact(false);
           setShowDisclosure(false);
-          setRecordingEnabled(true);
+          setRecordingEnabled(false);
           setCalmGuidanceEnabled(true);
         }
       };
@@ -103,9 +103,9 @@ export function HomeScreen({ navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      void getEmergencyContact().then((c) => setHasContact(!!c));
-      void getRecordingEnabled().then(setRecordingEnabled);
-      void getCalmGuidanceEnabled().then(setCalmGuidanceEnabled);
+      void getEmergencyContact().then((c) => setHasContact(!!c)).catch(() => setHasContact(false));
+      void getRecordingEnabled().then(setRecordingEnabled).catch(() => setRecordingEnabled(false));
+      void getCalmGuidanceEnabled().then(setCalmGuidanceEnabled).catch(() => setCalmGuidanceEnabled(false));
     }, [])
   );
 
@@ -259,8 +259,8 @@ export function HomeScreen({ navigation }: Props) {
       </Text>
       <View style={styles.bulletList}>
         <Text style={[styles.bullet, { color: theme.text }]}>• Track your route</Text>
-        <Text style={[styles.bullet, { color: theme.text }]}>• Start audio recording</Text>
-        <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>
+        {recordingEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Request audio recording</Text>}
+        {calmGuidanceEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>}
       </View>
     </>
   );
@@ -285,8 +285,7 @@ export function HomeScreen({ navigation }: Props) {
           />
         </View>
         <Text style={[styles.heroBody, { color: theme.textMuted }]}>
-          Stay connected and protected. Share your location with trusted contacts and get alerts if something
-          changes.
+          Document important moments and choose what to share with trusted contacts. This app does not dispatch emergency services.
         </Text>
         {!hasContact && (
           <Text style={[styles.subtitle, { color: theme.textMuted }]}>
@@ -379,11 +378,11 @@ export function HomeScreen({ navigation }: Props) {
               Actions that will happen:
             </Text>
             <View style={styles.bulletList}>
-              <Text style={[styles.bullet, { color: theme.text }]}>• Share location with emergency contact</Text>
+              <Text style={[styles.bullet, { color: theme.text }]}>• Prepare location information for sharing</Text>
               {recordingEnabled && (
                 <Text style={[styles.bullet, { color: theme.text }]}>• Start audio recording</Text>
               )}
-              <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>
+              {calmGuidanceEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>}
             </View>
             <Button
               title="Start"
@@ -519,8 +518,8 @@ export function HomeScreen({ navigation }: Props) {
                   );
                 })}
               </View>
-              <Text style={[styles.bullet, { color: theme.text }]}>• Start video recording</Text>
-              <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>
+              {recordingEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Request video recording</Text>}
+              {calmGuidanceEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>}
             </View>
             <Button
               title="Start"
