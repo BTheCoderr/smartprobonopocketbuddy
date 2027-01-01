@@ -7,6 +7,7 @@ type NativeVault = VaultPort & {
   personalStatus(): ReturnType<VaultPort['status']>;
   personalDestroy(): Promise<void>;
   exportBackup(text: string, password: string, fileName: string): Promise<string>;
+  saveBackupExport(uri: string): Promise<boolean>;
   discardBackupExports(): Promise<void>;
   openBackup(uri: string, password: string): Promise<string>;
   authenticate(reason: string): Promise<'success' | 'failed' | 'unavailable'> };
@@ -38,6 +39,8 @@ export const personalVault = {
 /** Password-sealed files. `exportBackup` returns a temporary file that holds no readable text. */
 export const backupFiles = {
   exportBackup: async (text: string, password: string, fileName: string) => (await required()).exportBackup(text, password, fileName),
+  /** Opens Files. False means the owner closed it without saving. */
+  save: async (uri: string) => (await required()).saveBackupExport(uri),
   discard: async () => (await required()).discardBackupExports(),
   open: async (uri: string, password: string) => (await required()).openBackup(uri, password),
 };

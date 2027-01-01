@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native';
 import { File } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { Button } from '../components/Button';
 import { InlineError } from '../components/InlineError';
-import { discardBackupFile, hasLostKey, makeBackup, openBackup, restoreBackup } from '../features/backup';
+import { discardBackupFile, hasLostKey, makeBackup, openBackup, restoreBackup, saveBackupFile } from '../features/backup';
 import { backupProblem, describeBackup, describeResult, passwordProblem, type BackupData } from '../features/backup/backup';
 import { authenticate, getVaultLock } from '../features/incidents/vault';
 import { colors } from '../theme/colors';
@@ -43,9 +42,9 @@ export function BackupScreen() {
       }
       const { uri, missing } = await makeBackup(password);
       if (missing.length > 0 && !await confirm('Some data is not in this backup', `This could not be opened: ${missing.join(', ')}.`, 'Continue')) return;
-      await Sharing.shareAsync(uri, { UTI: 'public.data', dialogTitle: 'Save your backup' });
+      if (!await saveBackupFile(uri)) return;
       setPassword(''); setRepeated('');
-      Alert.alert('Check your backup', 'If you saved the file, make sure you can find it. Keep it somewhere other than this iPhone.');
+      Alert.alert('Backup saved', 'If it is only on this iPhone, you would lose it with the phone. Keep a copy somewhere else too.');
     } catch (error) {
       setSaveError(backupProblem(error, 'The backup could not be made. Your data on this iPhone is unchanged.'));
     } finally { await discardBackupFile(); }

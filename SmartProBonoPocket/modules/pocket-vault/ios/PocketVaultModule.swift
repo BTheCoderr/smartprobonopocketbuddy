@@ -1,6 +1,7 @@
 import ExpoModulesCore
 import Foundation
 import LocalAuthentication
+import UIKit
 
 /// Shared by the JavaScript bridge and other native code, such as Watch delivery.
 public enum PocketVault {
@@ -23,6 +24,9 @@ public enum PocketVault {
 }
 
 public class PocketVaultModule: Module {
+  /// UIKit does not keep its delegate alive.
+  private var saver: BackupSaver?
+
   public func definition() -> ModuleDefinition {
     Name("PocketVault")
 
@@ -62,10 +66,28 @@ public class PocketVaultModule: Module {
       try coded { try PocketVault.personal.destroy() }
     }
 
-    // Seals text with the owner's password and returns a temporary file for the share sheet.
+    // Seals text with the owner's password and returns a temporary file to save.
     AsyncFunction("exportBackup") { (text: String, password: String, fileName: String) throws -> String in
       try coded { try BackupExport.write(text, password: password, fileName: fileName).absoluteString }
     }
+
+    // Opens Files so the owner can choose a place. Resolves true only after the file is saved there.
+    AsyncFunction("saveBackupExport") { (uri: String, promise: Promise) in
+      guard self.saver == nil, let url = URL(string: uri), url.isFileURL,
+            let presenter = self.appContext?.utilities?.currentViewController() else {
+        promise.reject("BACKUP_FAILED", "The Files screen could not be opened.")
+        return
+      }
+      let saver = BackupSaver { [weak self] saved in
+        self?.saver = nil
+        promise.resolve(saved)
+      }
+      self.saver = saver
+      let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+      picker.delegate = saver
+      picker.presentationController?.delegate = saver
+      presenter.present(picker, animated: true)
+    }.runOnQueue(.main)
 
     AsyncFunction("discardBackupExports") { () in
       BackupExport.discard()
@@ -88,6 +110,22 @@ public class PocketVaultModule: Module {
       }
     }
   }
+}
+
+private final class BackupSaver: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
+  private var finish: ((Bool) -> Void)?
+
+  init(finish: @escaping (Bool) -> Void) { self.finish = finish }
+
+  private func done(_ saved: Bool) {
+    let finish = self.finish
+    self.finish = nil
+    finish?(saved)
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { done(!urls.isEmpty) }
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { done(false) }
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { done(false) }
 }
 
 /// Holds only sealed files, briefly, while the owner chooses where to keep one.

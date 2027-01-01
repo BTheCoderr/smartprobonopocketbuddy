@@ -1,4 +1,4 @@
-# Saves a backup through the real share sheet to On My iPhone.
+# Saves a backup through the real Files screen.
 appId: com.bferrell514.smartpocketbuddy
 ---
 - launchApp
@@ -24,15 +24,10 @@ appId: com.bferrell514.smartpocketbuddy
 - pressKey: Enter
 - waitForAnimationToEnd
 - tapOn: { text: "Save a backup", index: 1 }
-- extendedWaitUntil: { visible: "Save to Files", timeout: 30000 }
-# A tap while the sheet is still moving lands outside it and dismisses it.
+- extendedWaitUntil: { visible: "Save", timeout: 40000 }
 - waitForAnimationToEnd
-- takeScreenshot: backup-2-share
-- tapOn: "Save to Files"
-- extendedWaitUntil: { visible: "Save", timeout: 20000 }
-- waitForAnimationToEnd
-- takeScreenshot: backup-3-files
-- tapOn: { text: "On My iPhone", optional: true }
+- takeScreenshot: backup-2-files
 - tapOn: "Save"
-- extendedWaitUntil: { visible: "Check your backup", timeout: 20000 }
+- extendedWaitUntil: { visible: "Backup saved", timeout: 20000 }
+- takeScreenshot: backup-3-saved
 - tapOn: "OK"
