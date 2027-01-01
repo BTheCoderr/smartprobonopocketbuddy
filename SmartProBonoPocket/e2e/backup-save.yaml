@@ -25,6 +25,8 @@ appId: com.bferrell514.smartpocketbuddy
 - waitForAnimationToEnd
 - tapOn: { text: "Save a backup", index: 1 }
 - extendedWaitUntil: { visible: "Save to Files", timeout: 30000 }
+# A tap while the sheet is still moving lands outside it and dismisses it.
+- waitForAnimationToEnd
 - takeScreenshot: backup-2-share
 - tapOn: "Save to Files"
 - extendedWaitUntil: { visible: "Save", timeout: 20000 }
