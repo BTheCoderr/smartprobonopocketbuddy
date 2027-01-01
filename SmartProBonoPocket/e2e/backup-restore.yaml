@@ -8,6 +8,16 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: "Backup"
 - scrollUntilVisible: { element: "Choose a backup file" }
 - tapOn: "Choose a backup file"
+# Files opens on Recents, which is empty here. Browse shows On My iPhone, sometimes one level down.
+- extendedWaitUntil: { visible: "Browse", timeout: 30000 }
+- waitForAnimationToEnd
+- tapOn: "Browse"
+- waitForAnimationToEnd
+- runFlow:
+    when: { notVisible: "(?s).*SmartProBono-backup.*" }
+    commands:
+      - takeScreenshot: backup-4-browse
+      - tapOn: "On My iPhone"
 - extendedWaitUntil: { visible: "(?s).*SmartProBono-backup.*", timeout: 30000 }
 - waitForAnimationToEnd
 - takeScreenshot: backup-4-picker
