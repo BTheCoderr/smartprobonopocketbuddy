@@ -8,9 +8,4 @@ appId: com.bferrell514.smartpocketbuddy
 - extendedWaitUntil: { visible: "Start", timeout: 10000 }
 - waitForAnimationToEnd
 - tapOn: "Start"
-# The prepared message may open Messages, so return to the app.
 - waitForAnimationToEnd: { timeout: 8000 }
-- launchApp: { stopApp: false }
-- extendedWaitUntil: { visible: "End Safety Mode", timeout: 40000 }
-- assertNotVisible: "Could not start"
-- takeScreenshot: storage-session

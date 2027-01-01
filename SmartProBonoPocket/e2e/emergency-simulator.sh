@@ -48,9 +48,9 @@ cd "$out"
 
 # Each case runs even if an earlier one failed, because a full build takes a long time.
 failed=0
-check() { # Usage: check <name> <success message> <maestro arguments>
+check() { # Usage: check <name> <success message> <command>
   local name=$1 message=$2; shift 2
-  if maestro test "$@"; then echo "PASS: $message"; else
+  if "$@"; then echo "PASS: $message"; else
     failed=1
     echo "FAIL: $name"
     screen_text
@@ -59,18 +59,21 @@ check() { # Usage: check <name> <success message> <maestro arguments>
   stop
 }
 
+storage_session() {
+  maestro test "$here/emergency-storage.yaml" && sleep 5 && xcrun simctl launch booted "$id" && maestro test "$here/emergency-storage-session.yaml"
+}
 echo "--- Storage cannot be written"
 chmod 555 "$personal"
-check storage "a session started while storage could not be written" "$here/emergency-storage.yaml"
+check storage "a session started while storage could not be written" storage_session
 chmod 755 "$personal"
 
 echo "--- Contact damaged"
 for copy in "$contact.pbv" "$contact.pbm"; do echo damaged > "$copy"; done
-check damaged "damaged contact explained, session started, contact added again" -e CASE=damaged -e PROBLEM="Some saved data is damaged" "$here/emergency.yaml"
+check damaged "damaged contact explained, session started, contact added again" maestro test -e CASE=damaged -e PROBLEM="Some saved data is damaged" "$here/emergency.yaml"
 
 echo "--- Key lost"
 xcrun simctl keychain booted reset
-check lostkey "lost key explained, session started, contact added again" -e CASE=lostkey -e PROBLEM="Add your contacts again" "$here/emergency.yaml"
+check lostkey "lost key explained, session started, contact added again" maestro test -e CASE=lostkey -e PROBLEM="Add your contacts again" "$here/emergency.yaml"
 
 if grep -rlE 'NEWCONTACTMARKER' "$data"; then echo "FAIL: contact found unencrypted"; exit 1; fi
 exit "$failed"

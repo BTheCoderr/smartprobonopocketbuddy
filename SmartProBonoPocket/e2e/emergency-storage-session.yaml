@@ -1,0 +1,7 @@
+# The prepared message may have opened Messages. emergency-simulator.sh brings this app back, without
+# restarting it: a restarted app would show Home and fail here.
+appId: com.bferrell514.smartpocketbuddy
+---
+- extendedWaitUntil: { visible: "End Safety Mode", timeout: 40000 }
+- assertNotVisible: "Could not start"
+- takeScreenshot: storage-session
