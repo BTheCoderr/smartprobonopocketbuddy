@@ -21,7 +21,20 @@ appId: com.bferrell514.smartpocketbuddy
 - extendedWaitUntil: { visible: "(?s).*SmartProBono-backup.*", timeout: 30000 }
 - waitForAnimationToEnd
 - takeScreenshot: backup-4-picker
-- tapOn: "(?s).*SmartProBono-backup.*"
+# A tap on the file's name does nothing in Files, so tap its icon. The other taps are fallbacks.
+- tapOn: { point: "17%,29%" }
+- waitForAnimationToEnd: { timeout: 5000 }
+- runFlow:
+    when: { visible: "On My iPhone" }
+    commands:
+      - takeScreenshot: backup-4-after-icon-tap
+      - doubleTapOn: { point: "17%,29%" }
+      - waitForAnimationToEnd: { timeout: 5000 }
+- runFlow:
+    when: { visible: "On My iPhone" }
+    commands:
+      - takeScreenshot: backup-4-after-double-tap
+      - tapOn: { text: "SmartProBono-backup.*pbbackup", index: 0, retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Password for this backup", timeout: 20000 }
 - waitForAnimationToEnd
 - tapOn: "Password for this backup"
