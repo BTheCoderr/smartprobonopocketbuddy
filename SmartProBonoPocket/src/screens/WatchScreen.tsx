@@ -16,7 +16,7 @@ function statusText(status: WatchStatus | null): { title: string; detail: string
   if (!status?.supported) return { title: 'Not available', detail: 'Apple Watch needs the current App Store build on an iPhone.' };
   if (!status.paired) return { title: 'No Apple Watch paired', detail: 'Pair a watch in the Watch app on this iPhone.' };
   if (!status.installed) return { title: 'PocketBuddy isn’t on your watch', detail: 'Open the Watch app on this iPhone and install PocketBuddy.' };
-  return { title: 'Ready', detail: 'Records reach this iPhone when your watch connects, even if PocketBuddy is closed.' };
+  return { title: 'Ready', detail: 'Records reach this iPhone when your watch connects, even if this app is closed.' };
 }
 
 export function WatchScreen() {
@@ -87,13 +87,13 @@ export function WatchScreen() {
     </Pressable>
   );
   const waitingText = waiting.count === 0 ? '' : (waiting.count === 1 ? '1 watch record is' : `${waiting.count} watch records are`) + ' on this iPhone but not in your incidents yet. '
-    + (waiting.full ? 'Your incident list is full. Delete one to make room.' : 'PocketBuddy will keep trying.');
+    + (waiting.full ? 'Your incident list is full. Delete one to make room.' : 'This app will keep trying.');
   return (
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content}>
       <Section footer={waitingText || undefined}>
         <Row symbol="applewatch" title={title} subtitle={detail}/>
       </Section>
-      <Section title="Watch recordings" footer="The check-in timer on your watch reminds only you. PocketBuddy doesn’t contact anyone or dispatch help.">
+      <Section title="Watch recordings" footer="The check-in timer on your watch reminds only you. This app doesn’t contact anyone or dispatch help.">
         {locked ? <Row symbol="lock.fill" title="Unlock to view" chevron={false} onPress={() => void unlock()}/>
           : voices.length === 0 ? <Row title="Recordings you make on your watch appear here."/>
           : voices.map(v => {

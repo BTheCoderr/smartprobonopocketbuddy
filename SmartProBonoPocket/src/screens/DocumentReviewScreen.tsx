@@ -94,7 +94,7 @@ export function DocumentReviewScreen() {
   return <KeyboardAvoidingView style={[styles.flex, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={[styles.heading, { color: theme.text }]}>Document review</Text>
-      <Text style={[styles.body, { color: theme.textMuted }]}>Review a notice, ticket or letter. Paste a section or scan one page. Text stays in this screen, is not saved by PocketBuddy, and is not sent to a server.</Text>
+      <Text style={[styles.body, { color: theme.textMuted }]}>Review a notice, ticket or letter. Paste a section or scan one page. Text stays in this screen, is not saved by this app, and is not sent to a server.</Text>
       {cameraOpen && focused && <View style={styles.camera}>
         <CameraView ref={cameraRef} style={styles.flex} facing="back" onCameraReady={() => setReady(true)}
           onMountError={() => { setCameraOpen(false); setReady(false); setMessage('Camera could not open. Paste text instead.'); }}/>
