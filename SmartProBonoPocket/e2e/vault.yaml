@@ -21,10 +21,8 @@ appId: com.bferrell514.smartpocketbuddy
 - scrollUntilVisible: { element: "What happened.*uncertainty.*", centerElement: true }
 - tapOn: "What happened.*uncertainty.*"
 - inputText: "SAVEDMARKER fictional note"
-# Tapping plain text closes the keyboard, which otherwise covers Save.
-- tapOn: "Follow-up or items to collect"
+# Save stays above the keyboard.
 - waitForAnimationToEnd
-- scrollUntilVisible: { element: "Save and review report" }
 - takeScreenshot: 04-editor
 - tapOn: "Save and review report"
 - extendedWaitUntil: { visible: "Encrypted on this iPhone", timeout: 15000 }

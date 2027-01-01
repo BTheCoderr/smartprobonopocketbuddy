@@ -25,6 +25,13 @@ export function BackupScreen() {
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'save' | 'restore' | null>(null);
   const working = useRef(false);
+  const scroll = useRef<ScrollView>(null);
+  const passwordsTop = useRef(0);
+  /** Once the keyboard is up, moves the fields to the top so the button below them is not covered. */
+  const reveal = (kind: 'newPassword' | 'password') => setTimeout(() => {
+    if (kind === 'password') scroll.current?.scrollToEnd({ animated: true });
+    else scroll.current?.scrollTo({ y: passwordsTop.current, animated: true });
+  }, 350);
   useEffect(() => () => { void discardBackupFile(); }, []);
 
   const run = async (name: 'save' | 'restore', work: () => Promise<void>) => {
@@ -87,15 +94,15 @@ export function BackupScreen() {
 
   const text = [styles.body, { color: theme.text }];
   const passwordField = (label: string, value: string, onChange: (value: string) => void, kind: 'newPassword' | 'password') => (
-    <TextInput style={[styles.input, { color: theme.text }]} value={value} onChangeText={onChange} placeholder={label} accessibilityLabel={label} textContentType={kind}
+    <TextInput style={[styles.input, { color: theme.text }]} value={value} onChangeText={onChange} placeholder={label} accessibilityLabel={label} textContentType={kind} onFocus={() => reveal(kind)}
       placeholderTextColor={theme.textMuted} secureTextEntry autoCapitalize="none" autoCorrect={false} editable={busy === null} />
   );
   return (
     <KeyboardAvoidingView style={[styles.flex, { backgroundColor: theme.background }]} behavior="padding" keyboardVerticalOffset={headerHeight}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <ScrollView ref={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <View style={styles.block}>
           <Section title="Save a backup" footer="If you forget this password, nobody can open the backup, including us.">
-            <View style={styles.about}>
+            <View style={styles.about} onLayout={event => { passwordsTop.current = event.nativeEvent.layout.height; }}>
               <Text style={text}>Makes one encrypted file with your incident notes, contacts, medical notes, kid schedule and session history. You choose where to keep it.</Text>
               <Text style={text}>Recordings are not included. Share any recording you want to keep separately.</Text>
             </View>

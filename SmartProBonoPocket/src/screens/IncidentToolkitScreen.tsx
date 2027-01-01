@@ -170,7 +170,7 @@ export function IncidentToolkitScreen({ navigation }: NativeStackScreenProps<Roo
   /** Something is wrong with saved notes. The title and detail are read before the actions. */
   const notice = (title: string, detail: string, actions?: React.ReactNode) => (
     <Section>
-      <View accessible style={styles.notice}>
+      <View accessible accessibilityLabel={title + '. ' + detail} style={styles.notice}>
         <Symbol name="exclamationmark.triangle" color={theme.error}/>
         <View style={styles.grow}>
           <Text style={[styles.label, { color: theme.text }]}>{title}</Text>

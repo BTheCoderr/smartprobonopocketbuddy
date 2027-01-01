@@ -56,9 +56,11 @@ export function Row({ title, subtitle, subtitleLines, value, symbol, onPress, la
     {!!value && !stacked && <Text style={[styles.value, { color: theme.textMuted }]}>{value}</Text>}
     {busy ? <ActivityIndicator color={theme.textMuted} /> : chevron && selected === undefined ? <Symbol name="chevron.right" size={13} weight="semibold" color={theme.textMuted} /> : null}
   </>;
-  if (!onPress) return <View accessible style={styles.row}>{body}</View>;
+  const spoken = label ?? [title, subtitle, value].filter(Boolean).join(', ');
+  // An explicit label, because a grouped view would otherwise read out the icon's name.
+  if (!onPress) return <View accessible accessibilityLabel={spoken} style={styles.row}>{body}</View>;
   return (
-    <Pressable accessibilityRole={selected === undefined ? 'button' : 'checkbox'} accessibilityLabel={label ?? [title, subtitle, value].filter(Boolean).join(', ')}
+    <Pressable accessibilityRole={selected === undefined ? 'button' : 'checkbox'} accessibilityLabel={spoken}
       accessibilityState={{ disabled: !!disabled, busy: !!busy, ...(selected === undefined ? {} : { checked: selected }) }}
       disabled={disabled || busy} onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.fill }, disabled && styles.disabled]}>

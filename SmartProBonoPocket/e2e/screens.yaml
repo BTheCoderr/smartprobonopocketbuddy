@@ -35,7 +35,12 @@ appId: com.bferrell514.smartpocketbuddy
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-08-share
 - tapOn: { text: "Close", optional: true }
-- swipe: { start: "50%, 45%", end: "50%, 98%" }
+- repeat:
+    times: 3
+    while: { visible: ".*SmartProBono records.*" }
+    commands:
+      - swipe: { start: "50%, 62%", end: "50%, 98%" }
+      - waitForAnimationToEnd
 - extendedWaitUntil: { visible: "2 selected", timeout: 10000 }
 - tapOn: "Done"
 - tapOn: "Settings.*"
