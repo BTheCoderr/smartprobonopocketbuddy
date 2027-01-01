@@ -14,6 +14,7 @@ export async function makeBackup(password: string): Promise<{ uri: string; missi
   const uri = await backupFiles.exportBackup(encodeBackup(data), password, `SmartProBono-backup-${data.createdAt.slice(0, 10)}.pbbackup`);
   return { uri, missing };
 }
+export const saveBackupFile = (uri: string) => backupFiles.save(uri);
 export const discardBackupFile = () => backupFiles.discard().catch(() => undefined);
 export const openBackup = async (uri: string, password: string): Promise<BackupData> => decodeBackup(await backupFiles.open(uri, password));
 
