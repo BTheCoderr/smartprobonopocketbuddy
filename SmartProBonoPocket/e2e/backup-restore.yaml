@@ -8,33 +8,18 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: "Backup"
 - scrollUntilVisible: { element: "Choose a backup file" }
 - tapOn: "Choose a backup file"
-# Files opens on Recents, which is empty here. Browse shows On My iPhone, sometimes one level down.
-- extendedWaitUntil: { visible: "Browse", timeout: 30000 }
+# Files opens on Recents, which is empty here. Browse shows On My iPhone. Tapped by position, as in
+# backup-save.yaml, and on the icon, because a tap on the file's name does nothing.
+- extendedWaitUntil: { visible: "Browse", timeout: 30000, optional: true }
 - waitForAnimationToEnd
-- tapOn: "Browse"
-- waitForAnimationToEnd
-- runFlow:
-    when: { notVisible: "(?s).*SmartProBono-backup.*" }
-    commands:
-      - takeScreenshot: backup-4-browse
-      - tapOn: "On My iPhone"
-- extendedWaitUntil: { visible: "(?s).*SmartProBono-backup.*", timeout: 30000 }
+- takeScreenshot: backup-4-recents
+- tapOn: { point: "72%,94%" }
+- extendedWaitUntil: { visible: "(?s).*SmartProBono-backup.*", timeout: 15000, optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: backup-4-picker
-# A tap on the file's name does nothing in Files, so tap its icon. The other taps are fallbacks.
 - tapOn: { point: "17%,29%" }
-- waitForAnimationToEnd: { timeout: 5000 }
-- runFlow:
-    when: { visible: "On My iPhone" }
-    commands:
-      - takeScreenshot: backup-4-after-icon-tap
-      - doubleTapOn: { point: "17%,29%" }
-      - waitForAnimationToEnd: { timeout: 5000 }
-- runFlow:
-    when: { visible: "On My iPhone" }
-    commands:
-      - takeScreenshot: backup-4-after-double-tap
-      - tapOn: { text: "SmartProBono-backup.*pbbackup", index: 0, retryTapIfNoChange: true }
+- waitForAnimationToEnd
+- takeScreenshot: backup-4-tapped
 - extendedWaitUntil: { visible: "Password for this backup", timeout: 20000 }
 - waitForAnimationToEnd
 - tapOn: "Password for this backup"

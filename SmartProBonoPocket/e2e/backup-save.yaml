@@ -24,10 +24,12 @@ appId: com.bferrell514.smartpocketbuddy
 - pressKey: Enter
 - waitForAnimationToEnd
 - tapOn: { text: "Save a backup", index: 1 }
-- extendedWaitUntil: { visible: "Save", timeout: 40000 }
+# Files runs in its own process, and the simulator sometimes reports none of its text. So its buttons
+# are tapped by position on the iPhone 16e that CI uses. "Backup saved" and the file on disk are the proof.
+- extendedWaitUntil: { visible: "Save", timeout: 40000, optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: backup-2-files
-- tapOn: "Save"
+- tapOn: { point: "87%,11%" }
 - extendedWaitUntil: { visible: "Backup saved", timeout: 20000 }
 - takeScreenshot: backup-3-saved
 - tapOn: "OK"
