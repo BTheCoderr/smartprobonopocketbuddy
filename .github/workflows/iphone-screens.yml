@@ -2,7 +2,7 @@ name: iPhone screens
 
 on:
   pull_request:
-    branches: [upgrade/pocketbuddy-v2]
+    branches: [upgrade/pocketbuddy-v2, 'claude/**']
     paths:
       - 'SmartProBonoPocket/**'
       - '.github/workflows/iphone-screens.yml'
@@ -36,6 +36,8 @@ jobs:
     name: Build, walk and photograph the app (simulator)
     runs-on: macos-26
     timeout-minutes: 75
+    env:
+      EXPO_PUBLIC_PLUS: preview # Shows the Plus screen with a sample store. Release builds leave this unset.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,7 +48,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/app
-          key: iphone-screens-${{ hashFiles('SmartProBonoPocket/package-lock.json', 'SmartProBonoPocket/app.json', 'SmartProBonoPocket/App.tsx', 'SmartProBonoPocket/index.ts', 'SmartProBonoPocket/src/**', 'SmartProBonoPocket/modules/**', 'SmartProBonoPocket/targets/**', 'SmartProBonoPocket/plugins/**', 'SmartProBonoPocket/assets/**') }}
+          key: iphone-screens-plus-preview-${{ hashFiles('SmartProBonoPocket/package-lock.json', 'SmartProBonoPocket/app.json', 'SmartProBonoPocket/App.tsx', 'SmartProBonoPocket/index.ts', 'SmartProBonoPocket/src/**', 'SmartProBonoPocket/modules/**', 'SmartProBonoPocket/targets/**', 'SmartProBonoPocket/plugins/**', 'SmartProBonoPocket/assets/**') }}
       - name: Generate the iOS project
         if: steps.app.outputs.cache-hit != 'true'
         run: |

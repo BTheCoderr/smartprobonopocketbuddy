@@ -46,6 +46,7 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: "Settings.*"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-09-settings
+- runFlow: plus.yaml
 - tapOn: "Record, tab.*"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-10-record

@@ -21,6 +21,7 @@ import {
 import { deleteAllRecordings, resetAppForScreenshots } from '../utils/recordingUtils';
 import { Row, Section, Segments, SwitchRow } from '../ui/List';
 import { useTheme } from '../ui/theme';
+import { plus, usePlus } from '../features/plus';
 
 const PRESETS = [{ value: 'audio', title: 'Audio' }, { value: 'video', title: 'Video' }, { value: 'both', title: 'Both' }, { value: 'auto', title: 'Auto' }] as const;
 
@@ -46,6 +47,7 @@ export function SettingsScreen({ navigation }: Props) {
     getEmergencyContact().then((c) => setHasContact(!!c));
   }, []);
   const theme = useTheme();
+  const plusState = usePlus();
 
   const refreshSettings = useCallback(() => {
     void getEmergencyContact().then((c) => setHasContact(!!c));
@@ -143,6 +145,7 @@ export function SettingsScreen({ navigation }: Props) {
 
       <Section>
         <Row symbol="applewatch" title="Apple Watch" onPress={() => navigation.navigate('Watch')} />
+        {plus && <Row symbol="star" title="Plus" value={plusState?.access.state === 'active' ? 'Active' : undefined} onPress={() => navigation.navigate('Plus')} />}
       </Section>
 
       <Section title="Sessions" footer="Recording laws vary by state. When automatic sharing is on, the share sheet opens after you stop; nothing is sent until you choose.">

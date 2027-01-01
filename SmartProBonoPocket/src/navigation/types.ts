@@ -21,6 +21,7 @@ export type RootStackParamList = {
   RecordDetail: { kind: 'note' | 'session'; id: string };
   Watch: undefined;
   Backup: undefined;
+  Plus: undefined;
 };
 
 export type TabParamList = {
