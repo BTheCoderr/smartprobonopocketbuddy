@@ -47,12 +47,8 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: { text: "Settings.*", retryTapIfNoChange: true }
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-09-settings
-<<<<<<< HEAD
 - runFlow: plus.yaml
-- tapOn: "Record, tab.*"
-=======
 - tapOn: { text: "Record, tab.*", retryTapIfNoChange: true }
->>>>>>> claude/project-thread-6yh08d
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-10-record
 # Twice, because the save buttons used to stay disabled after the first recording.
