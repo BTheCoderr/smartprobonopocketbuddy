@@ -17,8 +17,8 @@ Rules: `src/features/plus/plus.ts`, tested by `tests/plus.test.cjs`. Nothing in 
 ## Before selling
 
 1. Approve what Plus includes and the prices.
-2. Update the hosted privacy policy to name RevenueCat and purchase history, and add subscription terms to the hosted terms. Update the App Store privacy answers to match.
+2. Update the privacy policy the App Store listing links to (smartpocketbuddy.netlify.app/privacy) to name RevenueCat and purchase history. The screen links to Apple's standard terms; change `TERMS_URL` if the app gets its own. Update the App Store privacy answers to match.
 3. Set both variables in the EAS production environment.
 4. Change the app version and make a new native build. An over-the-air update can't add purchases to 1.0.0.
 5. On a real iPhone with an Apple sandbox account, check all three plans, cancelling, Ask to Buy, expiry, restoring on a fresh install, and opening the app offline.
-6. Submit the subscriptions for Apple review with that build.
+6. Finish the three subscriptions in App Store Connect. On 2027-01-01 they were marked as missing metadata: no review screenshot and no countries selected. Submit the subscriptions for Apple review with that build.

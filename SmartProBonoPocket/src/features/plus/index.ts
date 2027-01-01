@@ -6,8 +6,9 @@ import { sampleStore } from './sample';
 /** What Plus includes. Empty until Baheem approves the list, and selling can't be switched on while it is empty. */
 export const PLUS_BENEFITS: readonly string[] = [];
 
-export const PRIVACY_URL = 'https://smartprobono.org/pocketbuddy/privacy';
-export const TERMS_URL = 'https://smartprobono.org/pocketbuddy/terms';
+/** The policy the App Store listing uses, and Apple's standard license, which applies because the app has no terms of its own there. */
+export const PRIVACY_URL = 'https://smartpocketbuddy.netlify.app/privacy';
+export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
 /** EXPO_PUBLIC_PLUS is `on`, `preview` or unset (off). Off means no Plus screen and no contact with the billing service. */
 const key = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY;
