@@ -61,7 +61,7 @@ const CHECKLIST = [
 ];
 
 const DEESCALATION_SCRIPT =
-  'Officer, I want to cooperate. My license and registration are [location]. May I reach for them?';
+  'Officer, I want to cooperate. My license and registration are [say where]. May I reach for them?';
 
 const TRAVEL_CHECKLIST = [
   'Share your route with someone you trust',
