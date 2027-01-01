@@ -4,7 +4,7 @@ appId: com.bferrell514.smartpocketbuddy
 - launchApp
 - extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
 - takeScreenshot: ${THEME}-12-home-large-text
-- tapOn: "Travel Mode.*"
+- tapOn: { text: "Travel Mode.*", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Start Travel Mode.*", timeout: 10000 }
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-13-start-large-text
@@ -14,9 +14,9 @@ appId: com.bferrell514.smartpocketbuddy
 - takeScreenshot: ${THEME}-14-active
 - swipe: { start: "1%, 50%", end: "90%, 50%" }
 - assertVisible: "End Travel Mode"
-- tapOn: "End Travel Mode"
+- tapOn: { text: "End Travel Mode", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "How can we help.*", timeout: 30000 }
-- tapOn: "Timeline.*"
+- tapOn: { text: "Timeline.*", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Travel session.*", timeout: 15000 }
 - takeScreenshot: ${THEME}-15-timeline-large-text
 # First run again, with everything erased.

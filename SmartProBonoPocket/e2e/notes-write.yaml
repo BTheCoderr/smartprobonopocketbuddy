@@ -2,13 +2,13 @@
 appId: com.bferrell514.smartpocketbuddy
 ---
 - scrollUntilVisible: { element: "Other incident", direction: UP }
-- tapOn: "Other incident"
+- tapOn: { text: "Other incident", retryTapIfNoChange: true }
 - scrollUntilVisible: { element: "What happened.*uncertainty.*", centerElement: true }
-- tapOn: "What happened.*uncertainty.*"
+- tapOn: { text: "What happened.*uncertainty.*", retryTapIfNoChange: true }
 - inputText: "Fictional note written while locked"
 - waitForAnimationToEnd
 - takeScreenshot: light-21-keyboard
-- tapOn: "Save and review report"
+- tapOn: { text: "Save and review report", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Note saved", timeout: 15000 }
-- tapOn: "OK"
+- tapOn: { text: "OK", retryTapIfNoChange: true }
 - scrollUntilVisible: { element: "Saved notes are locked" }
