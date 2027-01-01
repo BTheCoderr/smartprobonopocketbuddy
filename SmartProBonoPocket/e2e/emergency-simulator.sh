@@ -60,7 +60,10 @@ check() { # Usage: check <name> <success message> <command>
 }
 
 storage_session() {
-  maestro test "$here/emergency-storage.yaml" && sleep 5 && xcrun simctl launch booted "$id" && maestro test "$here/emergency-storage-session.yaml"
+  # Starting a session opens Messages, which can disconnect Maestro. The second flow decides the result.
+  maestro test "$here/emergency-storage.yaml" || echo "Maestro stopped early; checking the session"
+  sleep 5
+  xcrun simctl launch booted "$id" && maestro test "$here/emergency-storage-session.yaml"
 }
 echo "--- Storage cannot be written"
 chmod 555 "$personal"
