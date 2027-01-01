@@ -43,8 +43,11 @@ device=$(xcrun simctl list devices booted -j | node -e "console.log(Object.value
 cd "$out"
 
 fresh full
+# A previous run must not satisfy this run's persistence assertion.
+# Only remove our synthetic test exports on this disposable CI simulator.
+find "$device" -name 'SmartProBono-backup-*.pbbackup' -not -path "$data/*" -type f -delete
 maestro test "$here/backup-save.yaml"
-file=$(find "$device" -name '*.pbbackup' -not -path "$data/*" 2>/dev/null | head -1)
+file=$(find "$device" -name 'SmartProBono-backup-*.pbbackup' -not -path "$data/*" -type f -print -quit 2>/dev/null)
 [ -n "$file" ] || { echo "FAIL: the backup file was not saved"; exit 1; }
 [ "$(head -c 4 "$file")" = PBB1 ] || { echo "FAIL: unknown backup format"; exit 1; }
 if grep -qE 'BACKUPNOTE|BACKUPCONTACT|BACKUPMEDICAL' "$file"; then echo "FAIL: readable text in the backup"; exit 1; fi
