@@ -306,6 +306,10 @@ async function startSessionInternal(type: SessionType, options: SessionStartOpti
     }
   }
 
+  if (!locationLink && effectiveSendAlerts) {
+    Alert.alert('No message was prepared', 'Your location could not be found. Your session has started. Call or text someone directly if you need them.');
+  }
+
   trackEvent('session.start_success', { type, id, hasLocation: !!locationLink });
 
   notify();
