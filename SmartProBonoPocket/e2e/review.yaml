@@ -11,8 +11,12 @@ appId: com.bferrell514.smartpocketbuddy
 - takeScreenshot: light-40-review
 - tapOn: "Document text"
 - inputText: "This notice is fictional. Reply by March 3 to keep your parking space."
+# Dragging the page closes the keyboard, which would otherwise cover the button.
+- swipe: { start: "50%, 24%", end: "50%, 10%" }
+- waitForAnimationToEnd
 - scrollUntilVisible: { element: "Review offline", centerElement: true }
 - tapOn: { text: "Review offline", retryTapIfNoChange: true }
-- scrollUntilVisible: { element: "Reply by March 3 to keep your parking space.", centerElement: true }
-- assertVisible: "Offline selection"
+- scrollUntilVisible: { element: "Offline selection" }
+- scrollUntilVisible: { element: "Selection may miss important information.*" }
+- assertVisible: ".*Reply by March 3 to keep your parking space.*"
 - takeScreenshot: light-41-review-result
