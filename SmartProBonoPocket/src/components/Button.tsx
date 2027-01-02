@@ -7,9 +7,8 @@ import {
   type StyleProp,
   type ViewStyle,
   type TextStyle,
-  useColorScheme,
 } from 'react-native';
-import { colors } from '../theme/colors';
+import { useTheme } from '../ui/theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
 
@@ -32,19 +31,21 @@ export function Button({
   style,
   textStyle,
 }: Props) {
-  const colorScheme = useColorScheme();
-  const theme = colorScheme === 'dark' ? colors.dark : colors.light;
+  const theme = useTheme();
   const isPrimary = variant === 'primary';
 
   return (
     <TouchableOpacity
-      activeOpacity={0.85}
+      activeOpacity={0.75}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       onPress={onPress}
       disabled={disabled || loading}
       style={[
         styles.base,
         isPrimary && { backgroundColor: theme.primaryAccent },
-        variant === 'secondary' && { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.border },
+        variant === 'secondary' && { backgroundColor: theme.fill },
         variant === 'ghost' && { backgroundColor: 'transparent' },
         disabled && styles.disabled,
         style,
@@ -60,6 +61,7 @@ export function Button({
             variant === 'secondary' && { color: theme.text },
             variant === 'ghost' && { color: theme.primaryAccent },
             textStyle,
+            isPrimary && { color: theme.onPrimary },
           ]}
         >
           {title}
@@ -71,15 +73,16 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    paddingVertical: 18,
-    paddingHorizontal: 32,
-    borderRadius: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 56,
+    minHeight: 50,
   },
   disabled: {
-    opacity: 0.6,
+    opacity: 0.45,
   },
   text: {
     fontSize: 17,

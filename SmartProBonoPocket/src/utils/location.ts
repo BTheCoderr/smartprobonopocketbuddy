@@ -1,5 +1,8 @@
 import * as Location from 'expo-location';
+import { within } from './within';
 import { LocationCoords } from '../types';
+
+const LOCATION_LIMIT_MS = 8000;
 
 export async function getCurrentLocation(): Promise<LocationCoords | null> {
   try {
@@ -7,7 +10,10 @@ export async function getCurrentLocation(): Promise<LocationCoords | null> {
     if (status !== 'granted') {
       return null;
     }
-    const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    // iOS can wait for a fix without limit, for example indoors, and a session must still start.
+    const loc = await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), LOCATION_LIMIT_MS)
+      ?? await within(Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000 }), 2000);
+    if (!loc) return null;
     return { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
   } catch {
     return null;

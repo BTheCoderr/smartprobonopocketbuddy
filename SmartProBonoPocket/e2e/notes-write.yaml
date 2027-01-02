@@ -1,0 +1,14 @@
+# From an open notes screen: writes a note with the keyboard showing, then saves without closing it.
+appId: com.bferrell514.smartpocketbuddy
+---
+- scrollUntilVisible: { element: "Other incident", direction: UP }
+- tapOn: { text: "Other incident", retryTapIfNoChange: true }
+- scrollUntilVisible: { element: "What happened.*uncertainty.*", centerElement: true }
+- tapOn: { text: "What happened.*uncertainty.*", retryTapIfNoChange: true }
+- inputText: "Fictional note written while locked"
+- waitForAnimationToEnd
+- takeScreenshot: light-21-keyboard
+- tapOn: { text: "Save and review report", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "Note saved", timeout: 15000 }
+- tapOn: { text: "OK", retryTapIfNoChange: true }
+- scrollUntilVisible: { element: "Saved notes are locked" }

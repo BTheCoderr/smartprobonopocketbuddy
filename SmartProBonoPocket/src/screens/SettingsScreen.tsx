@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  useColorScheme,
-  Switch,
-  Alert,
-  Platform,
-  ScrollView,
-} from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useToast } from '../components/Toast';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompositeNavigationProp, useFocusEffect } from '@react-navigation/native';
@@ -24,14 +14,15 @@ import {
   setAutoShare,
   getPresetMode,
   setPresetMode,
-  getPipModeEnabled,
-  setPipModeEnabled,
   getCalmGuidanceEnabled,
   setCalmGuidanceEnabled,
   type PresetMode,
 } from '../storage/settingsStorage';
 import { deleteAllRecordings, resetAppForScreenshots } from '../utils/recordingUtils';
-import { colors } from '../theme/colors';
+import { Row, Section, Segments, SwitchRow } from '../ui/List';
+import { useTheme } from '../ui/theme';
+
+const PRESETS = [{ value: 'audio', title: 'Audio' }, { value: 'video', title: 'Video' }, { value: 'both', title: 'Both' }, { value: 'auto', title: 'Auto' }] as const;
 
 type Props = {
   navigation: CompositeNavigationProp<
@@ -47,7 +38,6 @@ export function SettingsScreen({ navigation }: Props) {
   const [recordingSaving, setRecordingSaving] = useState(false);
   const recordingSaveRef = useRef(false);
   const [autoShareOn, setAutoShareOn] = useState(false);
-  const [pipOn, setPipOn] = useState(false);
   const [hasContact, setHasContact] = useState(false);
   const [preset, setPreset] = useState<PresetMode>('audio');
   const [calmGuidanceOn, setCalmGuidanceOn] = useState(true);
@@ -55,14 +45,12 @@ export function SettingsScreen({ navigation }: Props) {
   useEffect(() => {
     getEmergencyContact().then((c) => setHasContact(!!c));
   }, []);
-  const colorScheme = useColorScheme();
-  const theme = colorScheme === 'dark' ? colors.dark : colors.light;
+  const theme = useTheme();
 
   const refreshSettings = useCallback(() => {
     void getEmergencyContact().then((c) => setHasContact(!!c));
     void getRecordingEnabled().then(value => { if (!recordingSaveRef.current) setRecordingOn(value); }).catch(() => setRecordingOn(false));
     void getAutoShare().then(setAutoShareOn);
-    void getPipModeEnabled().then(setPipOn);
     void getPresetMode().then(setPreset);
     void getCalmGuidanceEnabled().then(setCalmGuidanceOn);
   }, []);
@@ -99,26 +87,10 @@ export function SettingsScreen({ navigation }: Props) {
     setCalmGuidanceEnabled(v);
   };
 
-  const handlePipToggle = (v: boolean) => {
-    if (v) {
-      Alert.alert(
-        'Coming soon',
-        'Floating window (PiP) mode will let you see recording in a small window when you switch apps—like Facebook, FaceTime, or WhatsApp. Enable this when your state allows it. Requires a future app update.',
-        [
-          { text: 'Cancel', onPress: () => {}, style: 'cancel' },
-          { text: 'Enable when ready', onPress: () => { setPipOn(true); setPipModeEnabled(true); } },
-        ]
-      );
-    } else {
-      setPipOn(false);
-      setPipModeEnabled(false);
-    }
-  };
-
   const handleDeleteRecordings = () => {
     Alert.alert(
       'Delete all recordings',
-      'This will delete all recording files. Your event history (dates, times, locations) will be kept. You can delete events one by one in History if needed.',
+      'This will delete all recording files. Your sessions (dates, times, locations) will be kept. You can delete single records in Timeline.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -137,237 +109,70 @@ export function SettingsScreen({ navigation }: Props) {
     );
   };
 
+  const handleEraseEverything = () => {
+    Alert.alert(
+      'Erase all app data?',
+      'This deletes your notes, sessions, recordings, contacts and settings from this iPhone. Copies you shared and older backups are not removed. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Erase all data',
+          style: 'destructive',
+          onPress: () => {
+            resetAppForScreenshots()
+              .then(() => {
+                navigation
+                  .getParent<NativeStackNavigationProp<RootStackParamList>>()
+                  ?.reset({ index: 0, routes: [{ name: 'Gate' }] });
+              })
+              .catch(() => toast.show({ type: 'error', message: 'Some data may not have been erased. Please try again.' }));
+          },
+        },
+      ]
+    );
+  };
+
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: theme.background }]}
-      contentContainerStyle={[styles.scrollContent, { paddingTop: 24 + insets.top }]}
-    >
-      <Text style={[styles.sectionTitle, styles.sectionTitleFirst, { color: theme.text }]}>Emergency Contact</Text>
-      <TouchableOpacity
-        style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        onPress={() => navigation.navigate('SetupContact')}
-        accessibilityRole="button"
-        accessibilityLabel="Edit emergency contact"
-      >
-        <Text style={[styles.rowLabel, { color: theme.text }]}>
-          {hasContact ? 'Emergency contact configured' : 'Set emergency contact'}
-        </Text>
-        <Text style={[styles.editLink, { color: theme.primary }]}>Edit</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        onPress={() => navigation.navigate('KidSchedule')}
-        accessibilityRole="button"
-        accessibilityLabel="Edit kid schedule"
-      >
-        <Text style={[styles.rowLabel, { color: theme.text }]}>Kid schedule</Text>
-        <Text style={[styles.editLink, { color: theme.primary }]}>Edit</Text>
-      </TouchableOpacity>
+    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 20 }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: theme.text }]}>Settings</Text>
 
-      <TouchableOpacity
-        style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        onPress={() => navigation.navigate('Watch')}
-        accessibilityRole="button"
-        accessibilityLabel="Apple Watch"
-      >
-        <Text style={[styles.rowLabel, { color: theme.text }]}>Apple Watch</Text>
-        <Text style={[styles.editLink, { color: theme.primary }]}>Open</Text>
-      </TouchableOpacity>
+      <Section title="People">
+        <Row symbol="person.crop.circle" title="Trusted contact" value={hasContact ? 'Added' : 'Not set'} label={`Edit emergency contact, ${hasContact ? 'added' : 'not set'}`} onPress={() => navigation.navigate('SetupContact')} />
+        <Row symbol="calendar" title="Kid Track schedule" label="Edit kid schedule" onPress={() => navigation.navigate('KidSchedule')} />
+      </Section>
 
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>Recording</Text>
-      <Text style={[styles.rowHint, { color: theme.textMuted }]}>Emergency Mode preset</Text>
-      <View style={styles.presetRow}>
-        {(['audio', 'video', 'both', 'auto'] as const).map((mode) => (
-          <TouchableOpacity
-            key={mode}
-            style={[
-              styles.presetButton,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-              preset === mode && { backgroundColor: theme.primary, borderColor: theme.primary },
-            ]}
-            onPress={() => {
-              setPreset(mode);
-              setPresetMode(mode);
-            }}
-          >
-            <Text
-              style={[
-                styles.presetButtonText,
-                { color: preset === mode ? '#FFFFFF' : theme.text },
-              ]}
-            >
-              {mode === 'audio' ? 'Audio only' : mode === 'video' ? 'Video only' : mode === 'both' ? 'Audio + Video' : 'Auto'}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      <Text style={[styles.rowHint, { color: theme.textMuted }]}>
-        Record tab uses your preset. Video (with audio) when Video/Audio+Video selected. Safety Mode uses audio for now. Video stops when you leave the app; audio continues in background.
-      </Text>
-      <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.rowLabel, { color: theme.text }]}>Floating window (PiP)</Text>
-        <Switch
-          value={pipOn}
-          onValueChange={handlePipToggle}
-          accessibilityLabel="Floating window PiP"
-        />
-      </View>
-      <Text style={[styles.rowHint, { color: theme.textMuted }]}>
-        When on, a small recording window stays visible when you switch apps (like FaceTime/WhatsApp). Opt-in if your state allows. Coming soon.
-      </Text>
-      <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.rowLabel, { color: theme.text }]}>Recording enabled</Text>
-        <Switch value={recordingOn} disabled={recordingSaving} onValueChange={handleRecordingToggle} accessibilityLabel="Recording enabled" />
-      </View>
-      <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.rowLabel, { color: theme.text }]}>Auto-share to emergency contact after stop</Text>
-        <Switch value={autoShareOn} onValueChange={handleAutoShareToggle} accessibilityLabel="Auto-share after stop" />
-      </View>
-      <Text style={[styles.rowHint, { color: theme.textMuted }]}>
-        When on, the share dialog will open automatically after you stop recording. Default: OFF.
-      </Text>
-      <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.rowLabel, { color: theme.text }]}>Calm guidance on Active</Text>
-        <Switch value={calmGuidanceOn} onValueChange={handleCalmGuidanceToggle} accessibilityLabel="Calm guidance on Active" />
-      </View>
-      <Text style={[styles.rowHint, { color: theme.textMuted }]}>
-        Checklists and scripts during Safety, Travel, and Kid Track. Default: ON.
-      </Text>
+      <Section>
+        <Row symbol="applewatch" title="Apple Watch" onPress={() => navigation.navigate('Watch')} />
+      </Section>
 
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>Data & Privacy</Text>
-      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.privacyText, { color: theme.text }]}>
-          Recordings stay on your phone unless you share them. We do not upload recordings to any server.
-        </Text>
-      </View>
+      <Section title="Sessions" footer="Recording laws vary by state. When automatic sharing is on, the share sheet opens after you stop; nothing is sent until you choose.">
+        <SwitchRow symbol="waveform" title="Record during sessions" value={recordingOn} disabled={recordingSaving} onChange={value => void handleRecordingToggle(value)} />
+        <SwitchRow symbol="square.and.arrow.up" title="Open sharing after I stop" value={autoShareOn} onChange={handleAutoShareToggle} />
+        <SwitchRow symbol="text.bubble" title="Calm guidance" subtitle="Checklists and words to say" value={calmGuidanceOn} onChange={handleCalmGuidanceToggle} />
+      </Section>
 
-      {Platform.OS === 'ios' && (
-        <TouchableOpacity
-          style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          onPress={() => navigation.navigate('Backup')}
-          accessibilityRole="button"
-          accessibilityLabel="Backup"
-        >
-          <Text style={[styles.rowLabel, { color: theme.text }]}>Backup</Text>
-          <Text style={[styles.editLink, { color: theme.primary }]}>Open</Text>
-        </TouchableOpacity>
-      )}
-      <TouchableOpacity
-        style={[styles.deleteButton, { borderColor: theme.border }]}
-        onPress={handleDeleteRecordings}
-        accessibilityRole="button"
-        accessibilityLabel="Delete all recordings"
-      >
-        <Text style={[styles.deleteButtonText, { color: theme.textMuted }]}>
-          Delete all recordings
-        </Text>
-      </TouchableOpacity>
-      <Text style={[styles.rowHint, { color: theme.textMuted, marginTop: 4 }]}>
-        Keeps event history. Or select items in History to delete specific ones.
-      </Text>
+      <Section title="Record tab" footer="Video stops if you leave the app. Audio keeps recording. Auto uses video when the camera is allowed.">
+        <View style={styles.preset}>
+          <Segments<PresetMode> label="Record tab mode" options={PRESETS} value={preset} onChange={mode => { setPreset(mode); void setPresetMode(mode); }} />
+        </View>
+      </Section>
 
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>Screenshots</Text>
-      <TouchableOpacity
-        style={[styles.deleteButton, { borderColor: theme.border }]}
-        accessibilityRole="button"
-        accessibilityLabel="Reset app for screenshots"
-        onPress={() => {
-          Alert.alert(
-            'Reset app for screenshots',
-            'This will clear all data and return you to the first-run experience. Use this before capturing App Store screenshots.',
-            [
-              { text: 'Cancel', style: 'cancel' },
-              {
-                text: 'Reset',
-                style: 'destructive',
-                onPress: () => {
-                  resetAppForScreenshots()
-                    .then(() => {
-                      navigation
-                        .getParent<NativeStackNavigationProp<RootStackParamList>>()
-                        ?.reset({ index: 0, routes: [{ name: 'Gate' }] });
-                    })
-                    .catch((err) => {
-                      console.error('resetAppForScreenshots failed:', err);
-                      toast.show({ type: 'error', message: 'Could not reset. Please try again.' });
-                    });
-                },
-              },
-            ]
-          );
-        }}
-      >
-        <Text style={[styles.deleteButtonText, { color: theme.textMuted }]}>
-          Reset app for screenshots
-        </Text>
-      </TouchableOpacity>
-      <Text style={[styles.rowHint, { color: theme.textMuted, marginTop: 4 }]}>
-        Clears all data and shows onboarding again. For App Store submission.
-      </Text>
+      <Section title="Privacy" footer="Notes, session history, contacts and Apple Watch recordings are encrypted on this iPhone. Recordings made on this iPhone are protected by iOS but not by that extra encryption. SmartProBono does not upload any of them.">
+        <Row symbol="lock.fill" title="Notes lock and export" onPress={() => navigation.navigate('IncidentToolkit')} />
+        {Platform.OS === 'ios' && <Row symbol="externaldrive" title="Backup" onPress={() => navigation.navigate('Backup')} />}
+        <Row symbol="trash" title="Delete all recordings" destructive onPress={handleDeleteRecordings} />
+        <Row symbol="trash" title="Erase all app data" destructive onPress={handleEraseEverything} />
+      </Section>
 
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>Siri</Text>
-      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Text style={[styles.privacyText, { color: theme.text }]}>
-          "Hey Siri, start SmartProBono recording" — Coming in a future update. Siri Shortcuts require a full app build (not Expo Go).
-        </Text>
-      </View>
-
-      <TouchableOpacity
-        style={styles.healthCheckLink}
-        onPress={() => navigation.navigate('HealthCheck')}
-        accessibilityRole="button"
-        accessibilityLabel="Open health check"
-      >
-        <Text style={[styles.healthCheckText, { color: theme.textMuted }]}>
-          Health Check
-        </Text>
-      </TouchableOpacity>
+      <Section>
+        <Row symbol="stethoscope" title="Health Check" subtitle="App and permission status" label="Open health check" onPress={() => navigation.navigate('HealthCheck')} />
+      </Section>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scrollContent: { padding: 24, paddingBottom: 100, paddingTop: 24 },
-  sectionTitle: { fontSize: 18, fontWeight: '600', marginBottom: 12, marginTop: 24 },
-  presetRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  presetButton: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-  },
-  presetButtonText: { fontSize: 14, fontWeight: '500' },
-  sectionTitleFirst: { marginTop: 0 },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 8,
-  },
-  rowLabel: { fontSize: 16, flex: 1, flexShrink: 1 },
-  editLink: { fontSize: 16, fontWeight: '500' },
-  rowHint: { fontSize: 13, marginTop: 4, marginBottom: 8, flexWrap: 'wrap' },
-  card: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-  },
-  privacyText: { fontSize: 15, lineHeight: 22, flexWrap: 'wrap' },
-  deleteButton: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  deleteButtonText: { fontSize: 16 },
-  healthCheckLink: { alignItems: 'center', marginTop: 32, marginBottom: 8 },
-  healthCheckText: { fontSize: 13 },
+  content: { paddingHorizontal: 20, paddingBottom: 40, gap: 28 },
+  title: { fontSize: 34, fontWeight: '700', letterSpacing: -0.6, paddingHorizontal: 4 },
+  preset: { padding: 12 },
 });

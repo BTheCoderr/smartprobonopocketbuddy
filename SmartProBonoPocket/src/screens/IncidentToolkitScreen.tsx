@@ -1,10 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, useColorScheme, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
-import { colors } from '../theme/colors';
+import { Button } from '../components/Button';
+import { confirmExport } from '../features/timeline/confirmExport';
+import { buildTimeline, fullDate } from '../features/timeline/model';
+import { Row, Section, SwitchRow } from '../ui/List';
+import { Symbol } from '../ui/Symbol';
+import { useTheme } from '../ui/theme';
 import { blankDraft, INCIDENT_TYPES, LIMITS, reportText, type Draft, type Incident, type IncidentType } from '../features/incidents/model';
 import { authenticate, getVaultLock, incidentVault as store, setVaultLock } from '../features/incidents/vault';
 import { saveProblem, vaultProblem, type VaultProblem } from '../features/incidents/messages';
@@ -23,7 +28,8 @@ const FIELDS = [
 ] as const;
 
 export function IncidentToolkitScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'IncidentToolkit'>) {
-  const theme = useColorScheme() === 'dark' ? colors.dark : colors.light;
+  const theme = useTheme();
+  const headerHeight = useHeaderHeight();
   const [records, setRecords] = useState<Incident[]>([]);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<VaultProblem | null>(null);
@@ -153,148 +159,135 @@ export function IncidentToolkitScreen({ navigation }: NativeStackScreenProps<Roo
     catch { Alert.alert('Could not open sharing', 'Your record is still saved.'); }
     finally { busyRef.current = false; setBusy(false); }
   };
-  const action = (title: string, onPress: () => void, primary = false, disabled = false) => (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: primary ? '#0F4350' : theme.surface, borderColor: primary ? '#0F4350' : theme.border, opacity: disabled ? 0.5 : pressed ? 0.76 : 1 }]}>
-      <Text style={[styles.buttonText, { color: primary ? '#FFFFFF' : theme.text }]}>{title}</Text>
-    </Pressable>
-  );
+  const exportPdf = (record: Incident) => void exclusive(() => confirmExport(buildTimeline([record], [])), 'Could not make the PDF', 'Your record is still saved.');
   const covered = access !== 'open' && !!editor?.original;
+  const muted = [styles.body, { color: theme.textMuted }];
   const lockCard = (
-    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={styles.line}>
-        <Ionicons name="lock-closed" size={20} color={theme.primaryAccent}/>
-        <Text style={[styles.kindTitle, { color: theme.text }]}>Saved notes are locked</Text>
+    <Section title="Saved notes are locked" footer="You can still write a new note without unlocking.">
+      <Row symbol="lock.fill" title="Unlock" chevron={false} disabled={access === 'checking'} onPress={() => void unlock()}/>
+    </Section>
+  );
+  /** Something is wrong with saved notes. The title and detail are read before the actions. */
+  const notice = (title: string, detail: string, actions?: React.ReactNode) => (
+    <Section>
+      <View accessible accessibilityLabel={title + '. ' + detail} style={styles.notice}>
+        <Symbol name="exclamationmark.triangle" color={theme.error}/>
+        <View style={styles.grow}>
+          <Text style={[styles.label, { color: theme.text }]}>{title}</Text>
+          <Text style={muted}>{detail}</Text>
+        </View>
       </View>
-      {action('Unlock', () => void unlock(), true, access === 'checking')}
+      {actions}
+    </Section>
+  );
+  const written = (label: string, value: string) => (
+    <View style={styles.written} accessible>
+      <Text style={[styles.caption, { color: theme.textMuted }]}>{label}</Text>
+      <Text selectable style={[styles.body, { color: value ? theme.text : theme.textMuted }]}>{value || 'Not entered'}</Text>
     </View>
   );
-  const card = { backgroundColor: theme.surface, borderColor: theme.border };
+  const editing = !!editor && !covered && !(preview && editor.original && !dirty);
+  const record = editor?.original;
+  const pickerOff = !practice && (failed || loading);
   return (
-    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={headerHeight}>
       {/* A new key starts each view at the top instead of keeping the last scroll position. */}
       <ScrollView key={!editor ? 'list' : preview ? 'report' : 'edit'} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         {covered ? lockCard : editor ? <>
-          {action('Back to toolkit', leaveEditor, false, busy)}
-          <Text accessibilityRole="header" style={[styles.heading, { color: theme.text }]}>{INCIDENT_TYPES[editor.draft.type].title}</Text>
-          {editor.practice ? <Text style={[styles.body, { color: theme.textMuted }]}>Practice only. Use fictional details; nothing is saved or shared.</Text>
-            : <Text style={[styles.body, { color: theme.textMuted }]}>Only document when safe. These are your notes, not verified evidence or legal advice.</Text>}
-          {preview && editor.original && !dirty ? <>
-            <View style={[styles.card, card]}>
-              <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Encrypted on this iPhone</Text>
-              <Text selectable style={[styles.body, { color: theme.text }]}>{reportText(editor.original)}</Text>
-            </View>
-            <View style={[styles.card, card]}>
-              <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Preparation checklist</Text>
-              {incidentPreparation(editor.original).map(item => <View key={item.label} style={styles.line}>
-                <Ionicons name={item.entered ? 'checkmark-circle-outline' : 'ellipse-outline'} size={20} color={theme.primaryAccent}/>
-                <View style={styles.grow}>
-                  <Text style={[styles.kindTitle, { color: theme.text }]}>{item.label} • {item.entered ? 'Entered' : 'Not entered'}</Text>
-                  {!item.entered && <Text style={[styles.caption, { color: theme.textMuted }]}>{item.prompt}</Text>}
-                </View>
-              </View>)}
-              <Text style={[styles.caption, { color: theme.textMuted }]}>This checks only which fields have text, not the accuracy or legal sufficiency of your notes.</Text>
-            </View>
-            <ReviewPanel source={[editor.original.when, editor.original.where, editor.original.account, editor.original.followUp].filter(Boolean).join('\n')} task="incident"/>
-            <Text style={[styles.body, { color: theme.textMuted }]}>Review personal details before sharing. Other apps may keep a copy.</Text>
-            {action('Share report text', () => void share(editor.original!), true, busy)}
-            {action('Edit notes', () => setPreview(false), false, busy)}
-            {action('Delete record', () => remove(editor.original!), false, busy)}
+          <Button title="Back to toolkit" variant="secondary" onPress={leaveEditor} disabled={busy}/>
+          <View style={styles.intro}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.heading, { color: theme.text }]}>{INCIDENT_TYPES[editor.draft.type].title}</Text>
+            <Text style={muted}>{editor.practice ? 'Practice only. Use fictional details; nothing is saved or shared.'
+              : 'Only document when safe. These are your notes, not verified evidence or legal advice.'}</Text>
+          </View>
+          {!editing && record ? <>
+            <Section title="Encrypted on this iPhone" footer="Shown exactly as you saved it.">
+              {written('What happened', record.account)}
+              {written('When', record.when)}
+              {written('Where', record.where)}
+              {written('Follow-up', record.followUp)}
+            </Section>
+            <Section title="Saved by this device" footer="From the device clock. It does not prove when an event happened.">
+              <Row title="Created" value={fullDate(record.createdAt)}/>
+              <Row title="Last edited" value={record.updatedAt === record.createdAt ? 'Not edited' : fullDate(record.updatedAt)}/>
+              {record.origin === 'watch' && <Row title="Captured on" value="Apple Watch"/>}
+            </Section>
+            <Section footer="Review personal details before sharing. Other apps may keep a copy.">
+              <Row symbol="square.and.pencil" title="Edit notes" chevron={false} disabled={busy} onPress={() => setPreview(false)}/>
+              <Row symbol="doc.richtext" title="Export as PDF" chevron={false} disabled={busy} onPress={() => exportPdf(record)}/>
+              <Row symbol="square.and.arrow.up" title="Share report text" chevron={false} disabled={busy} onPress={() => void share(record)}/>
+              <Row symbol="trash" title="Delete record" destructive disabled={busy} onPress={() => remove(record)}/>
+            </Section>
+            <Section title="Preparation checklist" footer="This checks only which fields have text, not the accuracy or legal sufficiency of your notes.">
+              {incidentPreparation(record).map(item => <Row key={item.label} symbol={item.entered ? 'checkmark.circle.fill' : 'circle'} title={item.label}
+                value={item.entered ? 'Entered' : 'Not entered'} subtitle={item.entered ? undefined : item.prompt}/>)}
+            </Section>
+            <ReviewPanel source={[record.when, record.where, record.account, record.followUp].filter(Boolean).join('\n')} task="incident"/>
           </> : <>
-            <View style={[styles.card, card]}>
-              <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>What to collect</Text>
-              {INCIDENT_TYPES[editor.draft.type].prompts.map(prompt => <View key={prompt} style={styles.line}>
-                <Ionicons name="checkmark-circle-outline" size={20} color={theme.primaryAccent}/>
-                <Text style={[styles.body, styles.grow, { color: theme.text }]}>{prompt}</Text>
-              </View>)}
-            </View>
+            <Section title="What to collect">
+              {INCIDENT_TYPES[editor.draft.type].prompts.map(prompt => <Row key={prompt} title={prompt}/>)}
+            </Section>
             {FIELDS.map(field => <View key={field.key} style={styles.field}>
-              <Text style={[styles.section, { color: theme.text }]}>{field.label}</Text>
+              <Text style={[styles.label, styles.inset, { color: theme.text }]}>{field.label}</Text>
               <TextInput accessibilityLabel={field.label} editable={!busy} value={editor.draft[field.key]} placeholder={field.hint}
                 placeholderTextColor={theme.textMuted} maxLength={LIMITS[field.key]} multiline={'multiline' in field} textAlignVertical={'multiline' in field ? 'top' : 'center'}
-                style={[styles.input, card, { color: theme.text, minHeight: 'multiline' in field ? 116 : 52 }]}
+                style={[styles.input, { backgroundColor: theme.surface, color: theme.text, minHeight: 'multiline' in field ? 132 : 52 }]}
                 onChangeText={value => setEditor(old => old ? { ...old, draft: { ...old.draft, [field.key]: value } } : old)}/>
             </View>)}
-            {editor.practice ? action('Finish practice', () => { setEditor(null); setPractice(false); Alert.alert('Practice complete', 'No practice details were saved.'); }, true)
-              : <>
-                <Text style={[styles.body, { color: theme.textMuted }]}>Notes are encrypted on this iPhone. If you lose this iPhone or its encryption key, SmartProBono cannot recover them, so export anything you must keep.</Text>
-                {action(busy ? 'Saving…' : 'Save and review report', () => void save(), true, busy || !editor.draft.account.trim() || failed)}
-              </>}
-            {editor.original && !dirty ? action('Review saved report', () => setPreview(true), false, busy) : null}
+            {!editor.practice && <Text style={[styles.caption, styles.inset, { color: theme.textMuted }]}>Notes are encrypted on this iPhone. If you lose this iPhone or its encryption key, SmartProBono cannot recover them, so export anything you must keep.</Text>}
+            {record && !dirty ? <Button title="Review saved report" variant="ghost" onPress={() => setPreview(true)} disabled={busy}/> : null}
           </>}
         </> : <>
-          <Text accessibilityRole="header" style={[styles.heading, { color: theme.text }]}>Document what matters.</Text>
-          <Text style={[styles.body, { color: theme.textMuted }]}>Guided notes and reports, even offline. This app does not dispatch emergency services.</Text>
-          <View style={[styles.card, card]}>
-            <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Choose a situation</Text>
-            <View style={styles.line}>
-              {action(practice ? 'Practice mode on' : 'Try practice mode', () => setPractice(!practice), practice)}
-            </View>
-            {practice && <Text style={[styles.body, { color: theme.textMuted }]}>Fictional session. Nothing saved.</Text>}
-            {kinds.map(type => <Pressable key={type} accessibilityRole="button" disabled={!practice && (failed || loading)} accessibilityState={{ disabled: !practice && (failed || loading) }}
-              onPress={() => { setEditor({ draft: blankDraft(type), original: null, practice }); setPreview(false); }}
-              style={({pressed}) => [styles.kind, { borderTopColor: theme.border, opacity: !practice && (failed || loading) ? 0.5 : pressed ? 0.7 : 1 }]}>
-              <Text style={[styles.kindTitle, { color: theme.text }]}>{INCIDENT_TYPES[type].title}</Text>
-              <Ionicons name="chevron-forward" size={20} color={theme.textMuted}/>
-            </Pressable>)}
+          <View style={styles.intro}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.heading, { color: theme.text }]}>Document what matters.</Text>
+            <Text style={muted}>Guided notes and reports, even offline. This app does not dispatch emergency services.</Text>
           </View>
-          <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Saved incident notes</Text>
-          {recovered > 0 && access === 'open' && <Text style={[styles.body, { color: theme.textMuted }]}>{recovered === 1 ? 'One damaged note was' : recovered + ' damaged notes were'} restored from a second copy. Check that recent edits are there.</Text>}
-          {legacyUnreadable && access === 'open' && <Text style={[styles.body, { color: theme.textMuted }]}>Some older notes could not be read or encrypted. They were left unchanged on this iPhone.</Text>}
-          {unreadable > 0 && access === 'open' && <View style={[styles.card, card]}>
-            <Text style={[styles.body, { color: theme.text }]}>{unreadable === 1 ? 'One note' : unreadable + ' notes'} could not be read right now. Nothing was deleted.</Text>
-            {action('Try again', () => void load(), false, busy)}
-          </View>}
-          {damaged.length > 0 && <View style={[styles.card, card]}>
-            <Text style={[styles.kindTitle, { color: theme.text }]}>{damaged.length === 1 ? 'One note is' : damaged.length + ' notes are'} damaged</Text>
-            <Text style={[styles.body, { color: theme.textMuted }]}>The app cannot open {damaged.length === 1 ? 'it' : 'them'}. Your other notes are not affected.</Text>
-            {action('Delete damaged notes', deleteDamaged, false, busy)}
-          </View>}
-          {access !== 'open' ? lockCard : loading ? <ActivityIndicator color={theme.primaryAccent}/> : problem ? <View style={[styles.card, card]}>
-            <Text style={[styles.kindTitle, { color: theme.text }]}>{problem.title}</Text>
-            <Text style={[styles.body, { color: theme.textMuted }]}>{problem.detail}</Text>
-            {action('Try again', () => void load(), true, busy)}
-            {problem.canReset && action('Start over without these notes', startOver, false, busy)}
-          </View> : records.length === 0 ? <Text style={[styles.body, { color: theme.textMuted }]}>No saved incident notes yet.</Text> : records.map(record => (
-            <Pressable key={record.id} accessibilityRole="button" disabled={busy} onPress={() => { openRecord(record); setPreview(true); }}
-              style={({ pressed }) => [styles.card, styles.line, card, { opacity: pressed ? 0.75 : 1 }]}>
-              <View style={styles.grow}>
-                <Text style={[styles.kindTitle, { color: theme.text }]}>{INCIDENT_TYPES[record.type].title}</Text>
-                <Text style={[styles.caption, { color: theme.textMuted }]}>Saved {new Date(record.updatedAt).toLocaleString()}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={theme.textMuted}/>
-            </Pressable>
-          ))}
-          {access === 'open' && !loading && !failed && <>
-            <View style={[styles.card, styles.line, card]}>
-              <View style={styles.grow}>
-                <Text style={[styles.kindTitle, { color: theme.text }]}>Lock saved notes</Text>
-                <Text style={[styles.caption, { color: theme.textMuted }]}>Ask for Face ID, Touch ID or your passcode to view them. You can still write new notes.</Text>
-              </View>
-              <Switch accessibilityLabel="Lock saved notes" value={lockOn} onValueChange={value => void toggleLock(value)} trackColor={{ true: theme.primaryAccent }}/>
-            </View>
-            {records.length > 0 && action('Export all notes', exportAll, false, busy)}
-            {(records.length > 0 || damaged.length > 0 || legacyUnreadable) && action('Erase all incident notes', eraseAll, false, busy)}
-          </>}
+          <Section title="New note" footer={practice ? 'Fictional session. Nothing is saved.' : undefined}>
+            {kinds.map(type => <Row key={type} title={INCIDENT_TYPES[type].title} disabled={pickerOff}
+              onPress={() => { setEditor({ draft: blankDraft(type), original: null, practice }); setPreview(false); }}/>)}
+            <SwitchRow title="Practice mode" subtitle="Try it with made-up details." value={practice} onChange={setPractice}/>
+          </Section>
+          {recovered > 0 && access === 'open' && <Text style={muted}>{recovered === 1 ? 'One damaged note was' : recovered + ' damaged notes were'} restored from a second copy. Check that recent edits are there.</Text>}
+          {legacyUnreadable && access === 'open' && notice('Some older notes were not moved', 'They could not be read or encrypted. They were left unchanged on this iPhone.')}
+          {unreadable > 0 && access === 'open' && notice((unreadable === 1 ? 'One note' : unreadable + ' notes') + ' could not be read right now', 'Nothing was deleted.',
+            <Row title="Try again" chevron={false} disabled={busy} onPress={() => void load()}/>)}
+          {damaged.length > 0 && notice((damaged.length === 1 ? 'One note is' : damaged.length + ' notes are') + ' damaged', `The app cannot open ${damaged.length === 1 ? 'it' : 'them'}. Your other notes are not affected.`,
+            <Row title="Delete damaged notes" destructive disabled={busy} onPress={deleteDamaged}/>)}
+          {access !== 'open' ? lockCard : loading ? <ActivityIndicator color={theme.primaryAccent}/> : problem ? notice(problem.title, problem.detail, [
+            <Row key="retry" title="Try again" chevron={false} disabled={busy} onPress={() => void load()}/>,
+            problem.canReset && <Row key="reset" title="Start over without these notes" destructive disabled={busy} onPress={startOver}/>,
+          ]) : <Section title="Saved incident notes">
+            {records.length === 0 ? <Row title="No saved incident notes yet."/> : records.map(item => <Row key={item.id} symbol="lock.fill" title={INCIDENT_TYPES[item.type].title}
+              subtitle={'Saved ' + fullDate(item.updatedAt)} disabled={busy} onPress={() => { openRecord(item); setPreview(true); }}/>)}
+          </Section>}
+          {access === 'open' && !loading && !failed && <Section>
+            <SwitchRow title="Lock saved notes" subtitle="Ask for Face ID, Touch ID or your passcode to view them. You can still write new notes." value={lockOn} onChange={value => void toggleLock(value)}/>
+            {records.length > 0 && <Row symbol="square.and.arrow.up" title="Export all notes" chevron={false} disabled={busy} onPress={exportAll}/>}
+            {(records.length > 0 || damaged.length > 0 || legacyUnreadable) && <Row symbol="trash" title="Erase all incident notes" destructive disabled={busy} onPress={eraseAll}/>}
+          </Section>}
         </>}
       </ScrollView>
+      {/* Outside the scrolling area, so the keyboard never covers it. */}
+      {editing && <View style={[styles.bar, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
+        {editor.practice ? <Button title="Finish practice" onPress={() => { setEditor(null); setPractice(false); Alert.alert('Practice complete', 'No practice details were saved.'); }}/>
+          : <Button title={busy ? 'Saving…' : 'Save and review report'} onPress={() => void save()} disabled={busy || !editor.draft.account.trim() || failed}/>}
+      </View>}
     </KeyboardAvoidingView>
   );
 }
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 20, paddingBottom: 48, gap: 16 },
-  heading: { fontSize: 31, fontWeight: '800', letterSpacing: -0.8 },
-  section: { fontSize: 17, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 23 },
-  caption: { fontSize: 13, lineHeight: 19, marginTop: 4 },
-  card: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 12 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  grow: { flex: 1 },
-  kind: { borderTopWidth: StyleSheet.hairlineWidth, minHeight: 52, paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  kindTitle: { fontSize: 17, fontWeight: '600', flexShrink: 1 },
-  button: { minHeight: 48, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
-  buttonText: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  grow: { flex: 1, gap: 4 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48, gap: 24 },
+  intro: { gap: 6, paddingHorizontal: 4 },
+  heading: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+  body: { fontSize: 17, lineHeight: 24 },
+  caption: { fontSize: 13, lineHeight: 18 },
+  label: { fontSize: 17, fontWeight: '600' },
+  inset: { paddingHorizontal: 4 },
+  notice: { flexDirection: 'row', gap: 12, padding: 16 },
+  written: { paddingHorizontal: 16, paddingVertical: 12, gap: 3 },
   field: { gap: 8 },
-  input: { borderRadius: 14, borderWidth: 1, padding: 14, fontSize: 16 },
+  input: { borderRadius: 16, borderCurve: 'continuous', paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
+  bar: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, borderTopWidth: StyleSheet.hairlineWidth },
 });

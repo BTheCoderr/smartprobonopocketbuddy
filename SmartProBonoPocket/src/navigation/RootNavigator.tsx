@@ -2,6 +2,8 @@ import React from 'react';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useColorScheme } from 'react-native';
+import { StartSessionScreen } from '../screens/StartSessionScreen';
+import { RecordDetailScreen } from '../screens/RecordDetailScreen';
 import { RootStackParamList } from './types';
 import { TabNavigator } from './TabNavigator';
 import { GateScreen } from '../screens/GateScreen';
@@ -29,7 +31,7 @@ export function RootNavigator() {
       ...(colorScheme === 'dark' ? DarkTheme : DefaultTheme).colors,
       primary: theme.primary,
       background: theme.background,
-      card: theme.surface,
+      card: theme.background,
       text: theme.text,
       border: theme.border,
       notification: theme.primary,
@@ -41,13 +43,12 @@ export function RootNavigator() {
       <Stack.Navigator
         initialRouteName="Gate"
         screenOptions={{
-          headerStyle: { backgroundColor: theme.surface },
-          headerTintColor: theme.text,
+          headerStyle: { backgroundColor: theme.background },
+          headerTintColor: theme.primaryAccent,
+          headerTitleStyle: { color: theme.text },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: theme.background },
           headerBackTitle: 'Back',
-          headerLargeTitle: false,
-          animation: 'slide_from_right',
         }}
       >
         <Stack.Screen
@@ -83,7 +84,22 @@ export function RootNavigator() {
         <Stack.Screen
           name="Active"
           component={ActiveScreen}
-          options={{ title: 'Safety Mode', headerBackVisible: false }}
+          options={({ route }) => ({
+            title: { safety: 'Safety Mode', travel: 'Travel Mode', kid_track: 'Kid Track' }[route.params?.sessionMode ?? 'safety'],
+            headerBackVisible: false,
+            // Leaving this screen discards the session, so a stray swipe must not do it.
+            gestureEnabled: false,
+          })}
+        />
+        <Stack.Screen
+          name="StartSession"
+          component={StartSessionScreen}
+          options={{ presentation: 'formSheet', headerShown: false, sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, contentStyle: { backgroundColor: theme.surface } }}
+        />
+        <Stack.Screen
+          name="RecordDetail"
+          component={RecordDetailScreen}
+          options={{ title: 'Record' }}
         />
         <Stack.Screen
           name="IncidentToolkit"

@@ -290,7 +290,7 @@ async function startSessionInternal(type: SessionType, options: SessionStartOpti
     throw e;
   }
 
-  if (locationLink && effectiveSendAlerts) {
+  if (effectiveSendAlerts) {
     try {
       const phones = await getAlertPhoneNumbers();
       if (phones.length > 0) {

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
-import { colors } from '../../theme/colors';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Button } from '../../components/Button';
+import { useTheme } from '../../ui/theme';
 import { MAX_MODEL_TEXT, MAX_TEXT, reviewSource, type Review, type ReviewTask } from './review';
 import { onDeviceModelAvailable, selectOnDevice } from './native';
 
@@ -12,7 +13,7 @@ const FALLBACK: Record<NonNullable<Review['reason']>, string> = {
   'model-failed': 'On-device model could not finish. Offline review used.',
 };
 export function ReviewPanel({ source, task }: { source: string; task: ReviewTask }) {
-  const theme = useColorScheme() === 'dark' ? colors.dark : colors.light;
+  const theme = useTheme();
   const [result, setResult] = useState<{ source: string; review: Review } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -39,12 +40,9 @@ export function ReviewPanel({ source, task }: { source: string; task: ReviewTask
     }
   };
   const button = (title: string, ai: boolean, disabled: boolean) => (
-    <Pressable onPress={() => void run(ai)} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled }}
-      style={({pressed}) => [styles.button, { opacity: disabled ? 0.45 : pressed ? 0.75 : 1, borderColor: theme.border, backgroundColor: ai ? '#0F4350' : theme.surface }]}>
-      <Text style={[styles.buttonLabel, { color: ai ? '#FFFFFF' : theme.text }]}>{title}</Text>
-    </Pressable>
+    <Button title={title} variant={ai ? 'primary' : 'secondary'} onPress={() => void run(ai)} disabled={disabled}/>
   );
-  return <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+  return <View style={[styles.card, { backgroundColor: theme.surface }]}>
     <Text accessibilityRole="header" style={[styles.heading, { color: theme.text }]}>Review highlights</Text>
     <Text style={[styles.body, { color: theme.textMuted }]}>Select how to review the text above. Nothing is sent to a server. Highlights are original excerpts, not verified conclusions.</Text>
     {button('Review offline', false, !enabled)}
@@ -67,11 +65,9 @@ export function ReviewPanel({ source, task }: { source: string; task: ReviewTask
   </View>;
 }
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 12 },
+  card: { borderRadius: 16, borderCurve: 'continuous', padding: 16, gap: 12 },
   heading: { fontSize: 18, fontWeight: '700' },
   body: { fontSize: 15, lineHeight: 22 },
-  button: { minHeight: 48, borderWidth: 1, borderRadius: 12, padding: 12, justifyContent: 'center', alignItems: 'center' },
-  buttonLabel: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
   results: { gap: 10 },
   quote: { borderLeftWidth: 3, paddingLeft: 12, paddingVertical: 6 },
 });

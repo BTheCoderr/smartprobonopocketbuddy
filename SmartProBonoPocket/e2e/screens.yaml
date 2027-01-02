@@ -1,0 +1,72 @@
+# Walks the redesigned screens on a simulator seeded by screens-simulator.sh. All data is fictional.
+# A busy CI Mac sometimes drops a touch, so taps repeat once if the screen did not change at all.
+appId: com.bferrell514.smartpocketbuddy
+---
+- launchApp
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
+- takeScreenshot: ${THEME}-01-home
+- tapOn: { text: "Travel Mode.*", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "Start Travel Mode.*", timeout: 10000 }
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-02-start-travel
+- tapOn: { text: "Cancel", retryTapIfNoChange: true }
+- tapOn: { text: "Timeline.*", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "Accident.*", timeout: 15000 }
+- takeScreenshot: ${THEME}-03-timeline
+- tapOn: { text: "Accident.*", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "You wrote", timeout: 10000 }
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-04-note
+- tapOn: { text: "Back", retryTapIfNoChange: true }
+- tapOn: { text: "Evening walk.*", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "Saved by this device", timeout: 10000 }
+- waitForAnimationToEnd
+- assertVisible: { text: "Play.*", enabled: true }
+- takeScreenshot: ${THEME}-05-session
+- tapOn: { text: "Back", retryTapIfNoChange: true }
+- tapOn: { text: "Select", retryTapIfNoChange: true }
+- tapOn: { text: "Accident.*", retryTapIfNoChange: true }
+- tapOn: { text: "Evening walk.*", retryTapIfNoChange: true }
+- takeScreenshot: ${THEME}-06-select
+- tapOn: { text: "Export PDF", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "Export as PDF.*", timeout: 5000 }
+- takeScreenshot: ${THEME}-07-export
+- tapOn: { text: "Export without locations", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: ".*SmartProBono records.*", timeout: 45000 }
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-08-share
+- tapOn: { text: "Close", optional: true }
+- repeat:
+    times: 3
+    while: { visible: ".*SmartProBono records.*" }
+    commands:
+      - swipe: { start: "50%, 62%", end: "50%, 98%" }
+      - waitForAnimationToEnd
+- extendedWaitUntil: { visible: "2 selected", timeout: 10000 }
+- tapOn: { text: "Done", retryTapIfNoChange: true }
+- tapOn: { text: "Settings.*", retryTapIfNoChange: true }
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-09-settings
+- tapOn: { text: "Record, tab.*", retryTapIfNoChange: true }
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-10-record
+# Twice, because the save buttons used to stay disabled after the first recording.
+- repeat:
+    times: 2
+    commands:
+      - tapOn: { text: "Record, tab.*", retryTapIfNoChange: true }
+      - tapOn: "Start audio recording"
+      - extendedWaitUntil: { visible: "Recording audio", timeout: 10000 }
+      - takeScreenshot: ${THEME}-10b-recording
+      - tapOn: "Stop recording"
+      - extendedWaitUntil: { visible: "Recording complete", timeout: 15000 }
+      - tapOn: { text: "Save \\(local\\)", enabled: true }
+      - extendedWaitUntil: { notVisible: "Recording complete", timeout: 15000 }
+- tapOn: { text: "Home.*", retryTapIfNoChange: true }
+- scrollUntilVisible: { element: "Family and Kid Track.*" }
+- tapOn: { text: "Family and Kid Track.*", retryTapIfNoChange: true }
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-11-family
+- pressKey: Home
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-16-home-screen-icon

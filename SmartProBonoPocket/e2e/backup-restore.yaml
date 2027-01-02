@@ -3,7 +3,7 @@ appId: com.bferrell514.smartpocketbuddy
 ---
 - launchApp
 - extendedWaitUntil: { visible: "Add a trusted contact.*", timeout: 60000 }
-- tapOn: "Settings.*"
+- tapOn: { text: "Settings.*", retryTapIfNoChange: true }
 - scrollUntilVisible: { element: "Backup", centerElement: true }
 - tapOn: "Backup"
 - scrollUntilVisible: { element: "Choose a backup file" }

@@ -21,10 +21,8 @@ appId: com.bferrell514.smartpocketbuddy
 - scrollUntilVisible: { element: "What happened.*uncertainty.*", centerElement: true }
 - tapOn: "What happened.*uncertainty.*"
 - inputText: "SAVEDMARKER fictional note"
-# Tapping plain text closes the keyboard, which otherwise covers Save.
-- tapOn: "Follow-up or items to collect"
+# Save stays above the keyboard.
 - waitForAnimationToEnd
-- scrollUntilVisible: { element: "Save and review report" }
 - takeScreenshot: 04-editor
 - tapOn: "Save and review report"
 - extendedWaitUntil: { visible: "Encrypted on this iPhone", timeout: 15000 }
@@ -40,7 +38,7 @@ appId: com.bferrell514.smartpocketbuddy
 # Contacts and history were sealed at launch and must still open after the restart.
 - tapOn: "Back"
 - extendedWaitUntil: { visible: "How can we help.*", timeout: 15000 }
-- assertNotVisible: "Add a trusted contact for safety.*"
-- tapOn: "History.*"
+- assertNotVisible: "Add a trusted contact.*"
+- tapOn: "Timeline.*"
 - extendedWaitUntil: { visible: "(?s).*HISTORYMARKER.*", timeout: 15000 }
 - takeScreenshot: 06-history

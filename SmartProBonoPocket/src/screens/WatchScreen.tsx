@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as Sharing from 'expo-sharing';
 import { clock, localTime } from '../features/watch/contract';
 import { deleteWatchVoice, importFromWatch, listWatchVoice } from '../features/watch';
 import { authenticate, getVaultLock } from '../features/incidents/vault';
 import { pocketWatch, type WatchStatus } from '../features/watch/native';
-import { colors } from '../theme/colors';
+import { Row, Section } from '../ui/List';
+import { Symbol, type SymbolName } from '../ui/Symbol';
+import { useTheme } from '../ui/theme';
 
 type Voice = Awaited<ReturnType<typeof listWatchVoice>>[number];
 
@@ -15,11 +16,11 @@ function statusText(status: WatchStatus | null): { title: string; detail: string
   if (!status?.supported) return { title: 'Not available', detail: 'Apple Watch needs the current App Store build on an iPhone.' };
   if (!status.paired) return { title: 'No Apple Watch paired', detail: 'Pair a watch in the Watch app on this iPhone.' };
   if (!status.installed) return { title: 'PocketBuddy isn’t on your watch', detail: 'Open the Watch app on this iPhone and install PocketBuddy.' };
-  return { title: 'Ready', detail: 'Records reach this iPhone when your watch connects, even if PocketBuddy is closed.' };
+  return { title: 'Ready', detail: 'Records reach this iPhone when your watch connects, even if this app is closed.' };
 }
 
 export function WatchScreen() {
-  const theme = useColorScheme() === 'dark' ? colors.dark : colors.light;
+  const theme = useTheme();
   const [status, setStatus] = useState<WatchStatus | null>(null);
   const [waiting, setWaiting] = useState({ count: 0, full: false });
   const [voices, setVoices] = useState<Voice[]>([]);
@@ -79,56 +80,43 @@ export function WatchScreen() {
   ]);
 
   const { title, detail } = statusText(status);
-  const icon = (name: React.ComponentProps<typeof Ionicons>['name'], label: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6}
+  const icon = (name: SymbolName, label: string, onPress: () => void) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={({ pressed }) => [styles.icon, { opacity: pressed ? 0.5 : 1 }]}>
-      <Ionicons name={name} size={22} color={theme.primaryAccent}/>
+      <Symbol name={name} size={20} color={theme.primaryAccent}/>
     </Pressable>
   );
+  const waitingText = waiting.count === 0 ? '' : (waiting.count === 1 ? '1 watch record is' : `${waiting.count} watch records are`) + ' on this iPhone but not in your incidents yet. '
+    + (waiting.full ? 'Your incident list is full. Delete one to make room.' : 'This app will keep trying.');
   return (
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content}>
-      <View style={styles.block} accessible>
-        <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
-        <Text style={[styles.body, { color: theme.textMuted }]}>{detail}</Text>
-        {waiting.count > 0 && <Text style={[styles.body, { color: theme.text }]}>
-          {waiting.count === 1 ? '1 watch record is' : `${waiting.count} watch records are`} on this iPhone but not in your incidents yet.{' '}
-          {waiting.full ? 'Your incident list is full. Delete one to make room.' : 'PocketBuddy will keep trying.'}
-        </Text>}
-      </View>
-      <View style={styles.block}>
-        <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Watch recordings</Text>
-        {locked ? <Pressable accessibilityRole="button" onPress={() => void unlock()} style={styles.unlock}>
-          <Text style={[styles.rowTitle, { color: theme.primaryAccent }]}>Unlock to view</Text>
-        </Pressable> : voices.length === 0 ? <Text style={[styles.body, { color: theme.textMuted }]}>Recordings you make on your watch appear here.</Text>
+      <Section footer={waitingText || undefined}>
+        <Row symbol="applewatch" title={title} subtitle={detail}/>
+      </Section>
+      <Section title="Watch recordings" footer="The check-in timer on your watch reminds only you. This app doesn’t contact anyone or dispatch help.">
+        {locked ? <Row symbol="lock.fill" title="Unlock to view" chevron={false} onPress={() => void unlock()}/>
+          : voices.length === 0 ? <Row title="Recordings you make on your watch appear here."/>
           : voices.map(v => {
             const when = v.capturedAt ? localTime(v.capturedAt, v.timeZone ?? 'UTC') : 'Apple Watch recording';
-            return <View key={v.id} style={[styles.row, { borderTopColor: theme.border }]}>
-              {icon(playing === v.id ? 'pause-circle' : 'play-circle', `${playing === v.id ? 'Pause' : 'Play'} recording, ${when}`, () => void toggle(v.id))}
+            return <View key={v.id} style={styles.row}>
+              {icon(playing === v.id ? 'pause.fill' : 'play.fill', `${playing === v.id ? 'Pause' : 'Play'} recording, ${when}`, () => void toggle(v.id))}
               <View style={styles.grow}>
-                <Text style={[styles.rowTitle, { color: theme.text }]}>{when}</Text>
+                <Text style={[styles.title, { color: theme.text }]}>{when}</Text>
                 {v.seconds !== undefined && <Text style={[styles.caption, { color: theme.textMuted }]}>{clock(v.seconds)}</Text>}
               </View>
-              {icon('share-outline', `Share recording, ${when}`, () => void share(v.id))}
-              {icon('trash-outline', `Delete recording, ${when}`, () => remove(v.id))}
+              {icon('square.and.arrow.up', `Share recording, ${when}`, () => void share(v.id))}
+              {icon('trash', `Delete recording, ${when}`, () => remove(v.id))}
             </View>;
           })}
-      </View>
-      <Text style={[styles.caption, { color: theme.textMuted }]}>
-        The check-in timer on your watch reminds only you. PocketBuddy doesn’t contact anyone or dispatch help.
-      </Text>
+      </Section>
     </ScrollView>
   );
 }
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 48, gap: 28 },
-  block: { gap: 6 },
-  title: { fontSize: 28, fontWeight: '700', letterSpacing: -0.4 },
-  section: { fontSize: 20, fontWeight: '600', marginBottom: 4 },
-  body: { fontSize: 16, lineHeight: 23 },
-  caption: { fontSize: 13, lineHeight: 19 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, borderTopWidth: StyleSheet.hairlineWidth },
-  rowTitle: { fontSize: 16, fontWeight: '500' },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48, gap: 28 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingHorizontal: 6, paddingVertical: 8 },
+  title: { fontSize: 17, letterSpacing: -0.2 },
+  caption: { fontSize: 14, lineHeight: 19 },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  unlock: { minHeight: 44, justifyContent: 'center' },
-  grow: { flex: 1 },
+  grow: { flex: 1, paddingHorizontal: 4 },
 });

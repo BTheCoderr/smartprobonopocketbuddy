@@ -1,18 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { File } from 'expo-file-system';
 import { Button } from '../components/Button';
 import { InlineError } from '../components/InlineError';
 import { discardBackupFile, hasLostKey, makeBackup, openBackup, restoreBackup, saveBackupFile } from '../features/backup';
 import { backupProblem, describeBackup, describeResult, passwordProblem, type BackupData } from '../features/backup/backup';
 import { authenticate, getVaultLock } from '../features/incidents/vault';
-import { colors } from '../theme/colors';
+import { Row, Section } from '../ui/List';
+import { useTheme } from '../ui/theme';
 
 const confirm = (title: string, detail: string, action: string) => new Promise<boolean>(resolve =>
   Alert.alert(title, detail, [{ text: 'Cancel', style: 'cancel', onPress: () => resolve(false) }, { text: action, onPress: () => resolve(true) }]));
 
 export function BackupScreen() {
-  const theme = useColorScheme() === 'dark' ? colors.dark : colors.light;
+  const theme = useTheme();
+  const headerHeight = useHeaderHeight();
   const [password, setPassword] = useState('');
   const [repeated, setRepeated] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -21,6 +24,13 @@ export function BackupScreen() {
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'save' | 'restore' | null>(null);
   const working = useRef(false);
+  const scroll = useRef<ScrollView>(null);
+  const passwordsTop = useRef(0);
+  /** Once the keyboard is up, moves the fields to the top so the button below them is not covered. */
+  const reveal = (kind: 'newPassword' | 'password') => setTimeout(() => {
+    if (kind === 'password') scroll.current?.scrollToEnd({ animated: true });
+    else scroll.current?.scrollTo({ y: passwordsTop.current, animated: true });
+  }, 350);
   useEffect(() => () => { void discardBackupFile(); }, []);
 
   const run = async (name: 'save' | 'restore', work: () => Promise<void>) => {
@@ -81,34 +91,34 @@ export function BackupScreen() {
     }
   });
 
-  const input = [styles.input, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }];
-  const field = { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false, editable: busy === null, placeholderTextColor: theme.textMuted } as const;
+  const text = [styles.body, { color: theme.text }];
+  const passwordField = (label: string, value: string, onChange: (value: string) => void, kind: 'newPassword' | 'password') => (
+    <TextInput style={[styles.input, { color: theme.text }]} value={value} onChangeText={onChange} placeholder={label} accessibilityLabel={label} textContentType={kind} onFocus={() => reveal(kind)}
+      placeholderTextColor={theme.textMuted} secureTextEntry autoCapitalize="none" autoCorrect={false} editable={busy === null} />
+  );
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={100}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        <View style={styles.section}>
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>Save a backup</Text>
-          <Text style={[styles.body, { color: theme.text }]}>
-            Makes one encrypted file with your incident notes, contacts, medical notes, kid schedule and session history. You choose where to keep it.
-          </Text>
-          <Text style={[styles.body, { color: theme.text }]}>
-            Recordings are not included. Share any recording you want to keep separately.
-          </Text>
-          <Text style={[styles.strong, { color: theme.text }]}>
-            If you forget this password, nobody can open the backup, including us.
-          </Text>
-          <TextInput {...field} style={input} value={password} onChangeText={setPassword} placeholder="Backup password" accessibilityLabel="Backup password" textContentType="newPassword" />
-          <TextInput {...field} style={input} value={repeated} onChangeText={setRepeated} placeholder="Repeat password" accessibilityLabel="Repeat password" textContentType="newPassword" />
+    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: theme.background }]} behavior="padding" keyboardVerticalOffset={headerHeight}>
+      <ScrollView ref={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <View style={styles.block}>
+          <Section title="Save a backup" footer="If you forget this password, nobody can open the backup, including us.">
+            <View style={styles.about} onLayout={event => { passwordsTop.current = event.nativeEvent.layout.height; }}>
+              <Text style={text}>Makes one encrypted file with your incident notes, contacts, medical notes, kid schedule and session history. You choose where to keep it.</Text>
+              <Text style={text}>Recordings are not included. Share any recording you want to keep separately.</Text>
+            </View>
+            {passwordField('Backup password', password, setPassword, 'newPassword')}
+            {passwordField('Repeat password', repeated, setRepeated, 'newPassword')}
+          </Section>
           {saveError && <InlineError message={saveError} />}
           <Button title="Save a backup" onPress={() => void save()} loading={busy === 'save'} disabled={busy !== null} />
         </View>
-        <View style={styles.section}>
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>Restore a backup</Text>
-          <Text style={[styles.body, { color: theme.text }]}>Adds what is missing and any newer versions of your notes. Nothing else on this iPhone changes.</Text>
-          {file && <>
-            <Text style={[styles.body, { color: theme.textMuted }]}>{file.name}</Text>
-            <TextInput {...field} style={input} value={openWith} onChangeText={setOpenWith} placeholder="Password for this backup" accessibilityLabel="Password for this backup" textContentType="password" />
-          </>}
+        <View style={styles.block}>
+          <Section title="Restore a backup">
+            <View style={styles.about}>
+              <Text style={text}>Adds what is missing and any newer versions of your notes. Nothing else on this iPhone changes.</Text>
+            </View>
+            {file && <Row symbol="doc" title={file.name} />}
+            {file && passwordField('Password for this backup', openWith, setOpenWith, 'password')}
+          </Section>
           {restoreError && <InlineError message={restoreError} />}
           {file && <Button title="Open backup" onPress={() => void restore()} loading={busy === 'restore'} disabled={busy !== null || !openWith} />}
           <Button title={file ? 'Choose another file' : 'Choose a backup file'} variant="secondary" onPress={() => void choose()} disabled={busy !== null} />
@@ -120,10 +130,9 @@ export function BackupScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 24, paddingBottom: 48, gap: 40 },
-  section: { gap: 12 },
-  title: { fontSize: 20, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 23 },
-  strong: { fontSize: 16, lineHeight: 23, fontWeight: '600' },
-  input: { minHeight: 50, borderWidth: 1, borderRadius: 12, paddingHorizontal: 16, fontSize: 16 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48, gap: 36 },
+  block: { gap: 14 },
+  about: { padding: 16, gap: 10 },
+  body: { fontSize: 16, lineHeight: 22 },
+  input: { minHeight: 52, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
 });

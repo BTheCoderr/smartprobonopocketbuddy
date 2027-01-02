@@ -54,15 +54,6 @@ function parseStoredEvent(raw: unknown): SafetyEvent | null {
   };
 }
 
-/** One-line summary for History (point count + start/end coordinates). */
-export function summarizeRouteForHistory(route?: RoutePoint[] | null): string | null {
-  if (!route?.length) return null;
-  const n = route.length;
-  const first = route[0];
-  const last = route[n - 1];
-  return `${n} pts · ${first.lat.toFixed(3)},${first.lng.toFixed(3)} → ${last.lat.toFixed(3)},${last.lng.toFixed(3)}`;
-}
-
 const parseEvents = (raw: string | null) => parseList(raw).map(parseStoredEvent).filter((x): x is SafetyEvent => x !== null);
 
 /** Rejects when history exists but cannot be opened. Use this wherever an empty list would mislead. */

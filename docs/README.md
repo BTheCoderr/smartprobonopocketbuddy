@@ -3,6 +3,7 @@
 ## Current production / engineering
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — system structure and release boundaries
+- [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) — iPhone colors, components and record rules
 - [../MARKETING.md](../MARKETING.md) — current product positioning
 - [../NEXT_STEPS.md](../NEXT_STEPS.md) — active release priorities
 - [../SmartProBonoPocket/RECORDING_FLOW.md](../SmartProBonoPocket/RECORDING_FLOW.md) — recording behavior
