@@ -29,7 +29,7 @@ appId: com.bferrell514.smartpocketbuddy
 - extendedWaitUntil: { visible: "Save", timeout: 40000, optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: backup-2-files
-- tapOn: { point: "87%,11%" }
+- tapOn: { point: "87%,11%", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Backup saved", timeout: 20000 }
 - takeScreenshot: backup-3-saved
 - tapOn: "OK"
