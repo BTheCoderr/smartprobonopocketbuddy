@@ -3,6 +3,11 @@
 # Run after vault-simulator.sh, which leaves two encrypted fictional notes. Simulator only: it damages data.
 # Usage: notes-states-simulator.sh <output directory>
 set -euo pipefail
+# This check replaces app data and may reset the whole Keychain of the booted simulator.
+if [ "${CI:-}" != true ] && [ "${DISPOSABLE_SIMULATOR:-}" != 1 ]; then
+  echo "This erases data on the booted simulator. Boot a new one, then set DISPOSABLE_SIMULATOR=1."
+  exit 1
+fi
 out=$1; id=com.bferrell514.smartpocketbuddy
 here=$(cd "$(dirname "$0")" && pwd)
 marker=$(mktemp)
