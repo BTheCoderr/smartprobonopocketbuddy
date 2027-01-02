@@ -11,6 +11,7 @@ appId: com.bferrell514.smartpocketbuddy
 - waitForAnimationToEnd
 - tapOn: "Start"
 - extendedWaitUntil: { visible: "No message was prepared", timeout: 40000 }
+- assertVisible: "Your trusted contacts could not be reached.*"
 - takeScreenshot: ${CASE}-2-no-message
 - tapOn: "OK"
 - extendedWaitUntil: { visible: "End Safety Mode", timeout: 20000 }
