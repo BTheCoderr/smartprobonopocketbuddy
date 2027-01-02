@@ -8,7 +8,7 @@ appId: com.bferrell514.smartpocketbuddy
 - extendedWaitUntil: { visible: "Start Travel Mode.*", timeout: 10000 }
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-13-start-large-text
-- tapOn: "Start"
+- tapOn: { text: "Start", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "End Travel Mode", timeout: 30000 }
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-14-active
