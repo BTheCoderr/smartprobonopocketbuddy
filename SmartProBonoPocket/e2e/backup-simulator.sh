@@ -2,6 +2,11 @@
 # Makes a password-protected backup, erases the app and its keys, then restores from the file.
 # Usage: backup-simulator.sh <path to .app> <output directory>
 set -euo pipefail
+# These checks replace app data and, in some cases, reset the whole Keychain of the booted simulator.
+if [ "${CI:-}" != true ] && [ "${DISPOSABLE_SIMULATOR:-}" != 1 ]; then
+  echo "This erases data on the booted simulator. Boot a new one, then set DISPOSABLE_SIMULATOR=1."
+  exit 1
+fi
 app=$1; out=$2; id=com.bferrell514.smartpocketbuddy
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
@@ -43,11 +48,11 @@ device=$(xcrun simctl list devices booted -j | node -e "console.log(Object.value
 cd "$out"
 
 fresh full
-# A previous run must not satisfy this run's persistence assertion.
-# Only remove our synthetic test exports on this disposable CI simulator.
-find "$device" -name 'SmartProBono-backup-*.pbbackup' -not -path "$data/*" -type f -delete
+# An older backup could pass for this run's file. Stop instead of deleting files this run did not make.
+backups() { find "$device" -name 'SmartProBono-backup-*.pbbackup' -not -path "$data/*" -type f 2>/dev/null || true; }
+[ -z "$(backups)" ] || { echo "FAIL: this simulator already holds a backup. Use a new one."; exit 1; }
 maestro test "$here/backup-save.yaml"
-file=$(find "$device" -name 'SmartProBono-backup-*.pbbackup' -not -path "$data/*" -type f -print -quit 2>/dev/null)
+file=$(backups | head -1)
 [ -n "$file" ] || { echo "FAIL: the backup file was not saved"; exit 1; }
 [ "$(head -c 4 "$file")" = PBB1 ] || { echo "FAIL: unknown backup format"; exit 1; }
 if grep -qE 'BACKUPNOTE|BACKUPCONTACT|BACKUPMEDICAL' "$file"; then echo "FAIL: readable text in the backup"; exit 1; fi
