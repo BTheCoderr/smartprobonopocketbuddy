@@ -2,6 +2,11 @@
 # Real migration, Keychain, save and relaunch check on a booted iOS simulator.
 # Usage: vault-simulator.sh <path to .app> <output directory>
 set -euo pipefail
+# These checks replace app data and, in some cases, reset the whole Keychain of the booted simulator.
+if [ "${CI:-}" != true ] && [ "${DISPOSABLE_SIMULATOR:-}" != 1 ]; then
+  echo "This erases data on the booted simulator. Boot a new one, then set DISPOSABLE_SIMULATOR=1."
+  exit 1
+fi
 app=$1; out=$2; id=com.bferrell514.smartpocketbuddy
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
