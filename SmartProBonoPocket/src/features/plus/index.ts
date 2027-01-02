@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
-import { createPlus, plusMode, type Plus } from './plus';
+import { createPlus, FREE_SESSIONS, isLocked, PLUS_SESSIONS, plusMode, sessionLimit, type Plus } from './plus';
 import { sampleStore } from './sample';
 
-/** What Plus includes. Empty until Baheem approves the list, and selling can't be switched on while it is empty. */
-export const PLUS_BENEFITS: readonly string[] = [];
+/** What Plus includes, as Baheem approved on 2027-01-01. Every line must match something the app does. */
+export const PLUS_BENEFITS: readonly string[] = [
+  'Export your records as a PDF',
+  `Keep your last ${PLUS_SESSIONS} sessions instead of ${FREE_SESSIONS}`,
+];
 
 /** The policy the App Store listing uses, and Apple's standard license, which applies because the app has no terms of its own there. */
 export const PRIVACY_URL = 'https://smartpocketbuddy.netlify.app/privacy';
@@ -26,7 +29,13 @@ export const plus = open();
 
 export const startPlus = () => { plus?.start(); };
 
-/** Null while Plus is off. Safety, emergency contact, notes and export features must never depend on this. */
+/** False while Plus is off, so PDF export stays free until sales start. */
+export const pdfNeedsPlus = () => isLocked(plus?.get() ?? null);
+export const keptSessions = () => sessionLimit(plus?.get() ?? null);
+/** A restored backup may hold sessions from a subscription this iPhone has not been told about yet. */
+export const restorableSessions = plus ? PLUS_SESSIONS : FREE_SESSIONS;
+
+/** Null while Plus is off. Safety, emergency contact, notes, sharing, backup and Watch features must never depend on this. */
 export function usePlus() {
   return useSyncExternalStore(plus?.subscribe ?? noSubscription, () => plus?.get() ?? null);
 }

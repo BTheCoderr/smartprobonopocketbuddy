@@ -40,10 +40,8 @@ export function PlusScreen() {
         </Section>
       )}
 
-      <Section title="What Plus includes" footer="Safety Mode and trusted contacts are free, with or without Plus.">
-        {PLUS_BENEFITS.length > 0
-          ? PLUS_BENEFITS.map(benefit => <Row key={benefit} symbol="checkmark" title={benefit} />)
-          : <Row title="The benefits have not been chosen yet." />}
+      <Section title="What Plus includes" footer="Safety tools, trusted contacts, notes, sharing, backup and Apple Watch are free, with or without Plus. If Plus ends, your extra sessions stay until new ones replace them.">
+        {PLUS_BENEFITS.map(benefit => <Row key={benefit} symbol="checkmark" title={benefit} />)}
       </Section>
 
       {access.state !== 'active' && (plan ? (

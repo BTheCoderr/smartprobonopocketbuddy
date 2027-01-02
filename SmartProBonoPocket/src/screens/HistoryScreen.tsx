@@ -13,7 +13,9 @@ import type { VaultContents } from '../features/incidents/store';
 import { confirmExport } from '../features/timeline/confirmExport';
 import { buildTimeline, groupByDay, noteExcerpt, sessionFacts, timeOf, type TimelineDay, type TimelineItem } from '../features/timeline/model';
 import { useNotesAccess } from '../features/timeline/useNotesAccess';
-import { deleteEvent, loadSafetyEvents, MAX_EVENTS, type SafetyEvent } from '../storage/eventStorage';
+import { usePlus } from '../features/plus';
+import { sessionLimit } from '../features/plus/plus';
+import { deleteEvent, loadSafetyEvents, type SafetyEvent } from '../storage/eventStorage';
 import { deleteSingleRecording } from '../utils/recordingUtils';
 import { haptics } from '../ui/haptics';
 import { Row, Section, Segments } from '../ui/List';
@@ -40,6 +42,9 @@ export function HistoryScreen({ navigation }: Props) {
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
   const [busy, setBusy] = useState(false);
   const focused = useRef(false);
+  /** Keeps the chosen records while the person looks at Plus. */
+  const visitingPlus = useRef(false);
+  const kept = Math.max(sessionLimit(usePlus()), sessions?.length ?? 0);
 
   const loadNotes = useCallback(async () => {
     try {
@@ -56,7 +61,7 @@ export function HistoryScreen({ navigation }: Props) {
     focused.current = true;
     void loadSessions();
     if (accessRef.current === 'open') void loadNotes();
-    return () => { focused.current = false; setSelected(null); };
+    return () => { focused.current = false; if (!visitingPlus.current) setSelected(null); visitingPlus.current = false; };
   }, [loadNotes, loadSessions]));
   useEffect(() => {
     if (access === 'open') { if (focused.current) void loadNotes(); }
@@ -82,7 +87,7 @@ export function HistoryScreen({ navigation }: Props) {
   };
   const exportChosen = async () => {
     setBusy(true);
-    await confirmExport(chosen);
+    await confirmExport(chosen, () => { visitingPlus.current = true; navigation.navigate('Plus'); });
     setBusy(false);
   };
   const deleteChosen = () => Alert.alert(
@@ -155,7 +160,7 @@ export function HistoryScreen({ navigation }: Props) {
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
       <FlatList<TimelineDay> data={days} keyExtractor={day => day.key} ListHeaderComponent={header} ListEmptyComponent={empty}
         renderItem={({ item }) => <Section title={item.label}>{item.items.map(row)}</Section>}
-        ListFooterComponent={days.length > 0 && filter !== 'note' ? <Text style={[styles.footnote, { color: theme.textMuted }]}>Ordered by when each record was saved. The app keeps your {MAX_EVENTS} most recent sessions.</Text> : null}
+        ListFooterComponent={days.length > 0 && filter !== 'note' ? <Text style={[styles.footnote, { color: theme.textMuted }]}>Ordered by when each record was saved. The app keeps your {kept} most recent sessions.</Text> : null}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 20 }]} />
       {selected && (
         <View style={[styles.toolbar, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>

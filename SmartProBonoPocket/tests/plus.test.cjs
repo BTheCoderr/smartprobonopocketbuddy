@@ -113,3 +113,24 @@ test('error codes match the installed store library', async () => {
   };
   for (const [name, outcome] of Object.entries(expected)) assert.equal(problem({ code: code[name] }), outcome, name);
 });
+
+test('Plus features lock only when the store says there is no subscription', async () => {
+  const { createPlus, isLocked, sessionLimit } = await load();
+  assert.equal(isLocked(null), false); assert.equal(sessionLimit(null), 10); // Plus is off: as before.
+  const offline = createPlus(port({ customer: async () => { throw fail('35'); } }));
+  offline.start(); await tick();
+  assert.equal(isLocked(offline.get()), false); assert.equal(sessionLimit(offline.get()), 50);
+  let customer = none;
+  const plus = createPlus(port({ customer: async () => customer }));
+  await plus.refresh(); assert.equal(isLocked(plus.get()), true); assert.equal(sessionLimit(plus.get()), 10);
+  customer = owned(); await plus.refresh(); assert.equal(isLocked(plus.get()), false); assert.equal(sessionLimit(plus.get()), 50);
+});
+
+test('session history grows to the limit, and ending Plus wipes nothing at once', async () => {
+  const { addSession } = await load();
+  const list = n => Array.from({ length: n }, (_, i) => i);
+  assert.equal(addSession('new', list(3), 10).length, 4);
+  assert.equal(addSession('new', list(10), 10).length, 10);
+  assert.equal(addSession('new', list(10), 50).length, 11);
+  assert.deepEqual(addSession('new', list(30), 10), ['new', ...list(29)]);
+});

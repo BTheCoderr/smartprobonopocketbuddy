@@ -1,21 +1,21 @@
-# The Plus screen in a preview build (EXPO_PUBLIC_PLUS=preview), with a sample store. Starts on Settings.
+# The Plus screen in a preview build (EXPO_PUBLIC_PLUS=preview), with a sample store. Starts on the Plus screen and
+# goes back with Plus active.
 appId: com.bferrell514.smartpocketbuddy
 ---
-- scrollUntilVisible: { element: "Plus", centerElement: true }
-- tapOn: { text: "Plus", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Plans", timeout: 10000 }
 - assertVisible: "Preview.*"
+- assertVisible: "Export your records as a PDF"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-30-plus
 - scrollUntilVisible: { element: "Restore purchases", centerElement: true }
 - tapOn: { text: "Restore purchases", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Nothing to restore", timeout: 10000 }
 - tapOn: { text: "OK", retryTapIfNoChange: true }
+- scrollUntilVisible: { element: "Monthly.*", direction: UP }
 - tapOn: { text: "Monthly.*", retryTapIfNoChange: true }
+- scrollUntilVisible: { element: "Subscribe for .* per month", centerElement: true }
 - tapOn: { text: "Subscribe for .* per month", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Manage subscription", timeout: 10000 }
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-31-plus-active
-- tapOn: { text: "Manage subscription", retryTapIfNoChange: true }
-- extendedWaitUntil: { visible: "Plans", timeout: 10000 }
 - tapOn: { text: "Back", retryTapIfNoChange: true }

@@ -108,6 +108,16 @@ export type PlusState = {
   busy: PlanId | 'restore' | null;
 };
 
+/** Plus features are locked only when the store has said there is no subscription. Not knowing never locks anything. */
+export const isLocked = (state: PlusState | null) => state?.access.state === 'none';
+
+export const FREE_SESSIONS = 10;
+export const PLUS_SESSIONS = 50;
+/** `state` is null while Plus is off. */
+export const sessionLimit = (state: PlusState | null) => (!state || isLocked(state) ? FREE_SESSIONS : PLUS_SESSIONS);
+/** Adds the newest session. When Plus ends, extra sessions are not wiped at once: each new one replaces the oldest. */
+export const addSession = <T>(newest: T, saved: T[], limit: number): T[] => [newest, ...saved].slice(0, Math.max(limit, saved.length));
+
 export function createPlus(port: StorePort) {
   let state: PlusState = { access: { state: 'unknown' }, plans: [], loading: 'idle', busy: null };
   let items = new Map<PlanId, StorePackage>();

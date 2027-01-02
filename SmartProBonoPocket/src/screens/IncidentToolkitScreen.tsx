@@ -159,7 +159,7 @@ export function IncidentToolkitScreen({ navigation }: NativeStackScreenProps<Roo
     catch { Alert.alert('Could not open sharing', 'Your record is still saved.'); }
     finally { busyRef.current = false; setBusy(false); }
   };
-  const exportPdf = (record: Incident) => void exclusive(() => confirmExport(buildTimeline([record], [])), 'Could not make the PDF', 'Your record is still saved.');
+  const exportPdf = (record: Incident) => void exclusive(() => confirmExport(buildTimeline([record], []), () => navigation.navigate('Plus')), 'Could not make the PDF', 'Your record is still saved.');
   const covered = access !== 'open' && !!editor?.original;
   const muted = [styles.body, { color: theme.textMuted }];
   const lockCard = (
