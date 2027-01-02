@@ -9,8 +9,10 @@ appId: com.bferrell514.smartpocketbuddy
 - extendedWaitUntil: { visible: "Document text", timeout: 15000 }
 - waitForAnimationToEnd
 - takeScreenshot: light-40-review
-- tapOn: "Document text"
+# By position, because the heading above the field has the same text.
+- tapOn: { point: "50%,50%", retryTapIfNoChange: true }
 - inputText: "This notice is fictional. Reply by March 3 to keep your parking space."
+- assertVisible: "70 / 8000 characters.*"
 # Dragging the page closes the keyboard, which would otherwise cover the button.
 - swipe: { start: "50%, 24%", end: "50%, 10%" }
 - waitForAnimationToEnd
