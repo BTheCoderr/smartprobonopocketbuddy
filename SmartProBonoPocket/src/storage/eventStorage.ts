@@ -1,9 +1,12 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
 import { ScenarioType } from '../types';
+import { currentRecordingUri } from '../utils/recordingPath';
 import type { RoutePoint } from '../types/session';
+import { KEYS, privateStorage } from './privateData';
+import { parseList } from './privateStorage';
 
-const EVENTS_KEY = '@smartprobono_safety_events';
-const MAX_EVENTS = 10;
+const EVENTS_KEY = KEYS.events;
+export const MAX_EVENTS = 10;
 
 export interface SafetyEvent {
   id: string;
@@ -44,7 +47,7 @@ function parseStoredEvent(raw: unknown): SafetyEvent | null {
     scenario: scenario as ScenarioType,
     timestamp: e.timestamp,
     locationLink: typeof e.locationLink === 'string' ? e.locationLink : undefined,
-    recordingUri: typeof e.recordingUri === 'string' ? e.recordingUri : undefined,
+    recordingUri: typeof e.recordingUri === 'string' ? currentRecordingUri(e.recordingUri, FileSystem.documentDirectory) : undefined,
     status,
     label: typeof e.label === 'string' ? e.label : undefined,
     route,
@@ -60,26 +63,27 @@ export function summarizeRouteForHistory(route?: RoutePoint[] | null): string | 
   return `${n} pts · ${first.lat.toFixed(3)},${first.lng.toFixed(3)} → ${last.lat.toFixed(3)},${last.lng.toFixed(3)}`;
 }
 
-export async function getSafetyEvents(): Promise<SafetyEvent[]> {
-  try {
-    const raw = await AsyncStorage.getItem(EVENTS_KEY);
-    const list = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(list)) return [];
-    return list.map(parseStoredEvent).filter((x): x is SafetyEvent => x !== null);
-  } catch {
-    return [];
-  }
+const parseEvents = (raw: string | null) => parseList(raw).map(parseStoredEvent).filter((x): x is SafetyEvent => x !== null);
+
+/** Rejects when history exists but cannot be opened. Use this wherever an empty list would mislead. */
+export async function loadSafetyEvents(): Promise<SafetyEvent[]> {
+  return parseEvents(await privateStorage.getItem(EVENTS_KEY));
 }
 
+export async function getSafetyEvents(): Promise<SafetyEvent[]> {
+  try { return await loadSafetyEvents(); } catch { return []; }
+}
+
+const changeEvents = (change: (events: SafetyEvent[]) => SafetyEvent[]) =>
+  privateStorage.update(EVENTS_KEY, raw => JSON.stringify(change(parseEvents(raw))));
+
 export async function addSafetyEvent(event: Omit<SafetyEvent, 'id'>): Promise<string> {
-  const events = await getSafetyEvents();
   const id = `evt_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
   const newEvent: SafetyEvent = {
     ...event,
     id,
   };
-  const updated = [newEvent, ...events].slice(0, MAX_EVENTS);
-  await AsyncStorage.setItem(EVENTS_KEY, JSON.stringify(updated));
+  await changeEvents((events) => [newEvent, ...events].slice(0, MAX_EVENTS));
   return id;
 }
 
@@ -115,37 +119,25 @@ export async function saveSessionHistoryEvent(
 
 /** Remove recordingUri from all events (used when deleting all recordings) */
 export async function clearRecordingRefsFromEvents(): Promise<void> {
-  const events = await getSafetyEvents();
-  const cleaned = events.map(({ recordingUri, ...rest }) => rest);
-  await AsyncStorage.setItem(EVENTS_KEY, JSON.stringify(cleaned));
+  await changeEvents((events) => events.map(({ recordingUri, ...rest }) => rest));
 }
 
 /** Remove recordingUri from a single event */
 export async function clearRecordingFromEvent(eventId: string): Promise<void> {
-  const events = await getSafetyEvents();
-  const updated = events.map((evt) =>
-    evt.id === eventId ? { ...evt, recordingUri: undefined } : evt
-  );
-  await AsyncStorage.setItem(EVENTS_KEY, JSON.stringify(updated));
+  await changeEvents((events) => events.map((evt) => (evt.id === eventId ? { ...evt, recordingUri: undefined } : evt)));
 }
 
 /** Delete all events (erase entire history) */
 export async function deleteAllEvents(): Promise<void> {
-  await AsyncStorage.setItem(EVENTS_KEY, '[]');
+  await privateStorage.setItem(EVENTS_KEY, '[]');
 }
 
 /** Delete a single event by id */
 export async function deleteEvent(eventId: string): Promise<void> {
-  const events = await getSafetyEvents();
-  const updated = events.filter((evt) => evt.id !== eventId);
-  await AsyncStorage.setItem(EVENTS_KEY, JSON.stringify(updated));
+  await changeEvents((events) => events.filter((evt) => evt.id !== eventId));
 }
 
 /** Update an event's label (custom name) */
 export async function updateEventLabel(eventId: string, label: string): Promise<void> {
-  const events = await getSafetyEvents();
-  const updated = events.map((evt) =>
-    evt.id === eventId ? { ...evt, label: label.trim() || undefined } : evt
-  );
-  await AsyncStorage.setItem(EVENTS_KEY, JSON.stringify(updated));
+  await changeEvents((events) => events.map((evt) => (evt.id === eventId ? { ...evt, label: label.trim() || undefined } : evt)));
 }

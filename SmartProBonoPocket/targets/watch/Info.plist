@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleShortVersionString</key>
+  <string>1.0.0</string>
+  <key>CFBundleVersion</key>
+  <string>$(CURRENT_PROJECT_VERSION)</string>
+  <key>WKApplication</key>
+  <true/>
+  <key>WKBackgroundModes</key>
+  <array>
+    <string>audio</string>
+  </array>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>PocketBuddy records audio only after you tap Record, and shows a recording screen the whole time.</string>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>PocketBuddy adds your location to a record only when you tap Add Location.</string>
+</dict>
+</plist>

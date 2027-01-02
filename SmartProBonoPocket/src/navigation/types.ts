@@ -13,6 +13,10 @@ export type RootStackParamList = {
     arrivalCheckMinutes?: number | null;
   };
   HealthCheck: undefined;
+  IncidentToolkit: undefined;
+  DocumentReview: undefined;
+  Watch: undefined;
+  Backup: undefined;
 };
 
 export type TabParamList = {

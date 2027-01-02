@@ -17,6 +17,7 @@
         "NSContactsUsageDescription": "SmartProBono uses contacts to let you quickly choose an emergency contact.",
         "NSLocationWhenInUseUsageDescription": "SmartProBono uses your location to share it with your emergency contact when you use Safety Mode.",
         "NSMicrophoneUsageDescription": "SmartProBono uses the microphone to record when you choose to record during a safety event.",
+        "NSFaceIDUsageDescription": "SmartProBono uses Face ID to unlock your saved incident notes when you turn on the notes lock.",
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
           "audio"
@@ -59,10 +60,11 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "SmartProBono uses the camera to record video during safety events when you enable it in settings.",
+          "cameraPermission": "SmartProBono uses the camera for optional safety videos and document text recognition when you choose to capture.",
           "microphonePermission": "SmartProBono uses the microphone when recording video."
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "web": {
       "favicon": "./assets/favicon.png"

@@ -1,0 +1,10 @@
+# Development status
+
+## Encrypted vault, 2027-01-01
+1. **Branch and commit:** `upgrade/pocketbuddy-v2`, verified at `6101ebd` on 2027-01-01 (PR #14, including the merged Watch app).
+2. **Completed:** AES-256-GCM incident vault with a Keychain key, verified plaintext migration, damage recovery, lost-key handling, optional Face ID or passcode lock, plain text export, full erase, and the Watch import interface. Contacts, medical notes, session history, the kid schedule and the recordings list are encrypted with a separate key. A password-protected backup of this data can be saved to Files and restored. See PRIVACY-ARCHITECTURE.md.
+3. **Verified in CI at that commit:** 62 app tests, TypeScript, and the engine and backup tests on macOS including the real Keychain. On an iOS 26.2 simulator: an old note migrated, another saved, and both reopened after a relaunch. A safety session started with read-only storage, with a damaged contact and with a lost contacts key, and the contact could be added again. A backup was saved to Files, the app and its keys were erased, a wrong password was refused, and the right one restored the note and contact. No private test text was found in the app's files or in the backup.
+4. **Not tested:** a physical iPhone, Face ID and the notes lock on screen, a backup made while the notes lock is on, backups in iCloud Drive, damaged or lost-key incident notes on screen, saving while the phone is locked, moving to a new iPhone, VoiceOver, large text, and iOS versions before 26.
+5. **Known gaps:** sharing notes as text is not encrypted. Phone recording files are not encrypted by the app and are not in the backup; PRIVACY-ARCHITECTURE.md explains why. VoiceOver may read the arrow icon in note rows.
+6. **Release blockers:** physical iPhone testing. Raise the app version before release: updates are matched by version, and version 1.0.0 would let a new build accept an older over-the-air update that has no vault. Confirm the encryption export answer in app.json.
+7. **Next:** chunked encryption for recordings.

@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "id": "6f1c2a34-5b6d-4e7f-8a90-b1c2d3e4f506",
+  "kind": "accident",
+  "capturedAt": "2026-12-31T18:14:31.250Z",
+  "timeZone": "America/New_York",
+  "note": "Gray sedan. “Quoted” & 🚗",
+  "place": { "latitude": 41.5, "longitude": -71.25, "accuracy": 12.5, "recordedAt": "2026-12-31T18:14:33.000Z" },
+  "voice": { "seconds": 84.5, "bytes": 5 }
+}

@@ -1,0 +1,35 @@
+# Saves a backup through the real Files screen.
+appId: com.bferrell514.smartpocketbuddy
+---
+- launchApp
+- extendedWaitUntil: { visible: "How can we help.*", timeout: 60000 }
+- tapOn: "Settings.*"
+- scrollUntilVisible: { element: "Backup", centerElement: true }
+- tapOn: "Backup"
+- extendedWaitUntil: { visible: "Save a backup", timeout: 10000 }
+- waitForAnimationToEnd
+- takeScreenshot: backup-1-screen
+- tapOn: "Backup password"
+- inputText: "purple river 42"
+- tapOn: "Repeat password"
+- inputText: "purple river 43"
+# Return closes the keyboard, which otherwise covers the button.
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn: { text: "Save a backup", index: 1 }
+- extendedWaitUntil: { visible: "The two passwords are different.", timeout: 10000 }
+- tapOn: "Repeat password"
+- eraseText
+- inputText: "purple river 42"
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn: { text: "Save a backup", index: 1 }
+# Files runs in its own process, and the simulator sometimes reports none of its text. So its buttons
+# are tapped by position on the iPhone 16e that CI uses. "Backup saved" and the file on disk are the proof.
+- extendedWaitUntil: { visible: "Save", timeout: 40000, optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: backup-2-files
+- tapOn: { point: "87%,11%" }
+- extendedWaitUntil: { visible: "Backup saved", timeout: 20000 }
+- takeScreenshot: backup-3-saved
+- tapOn: "OK"

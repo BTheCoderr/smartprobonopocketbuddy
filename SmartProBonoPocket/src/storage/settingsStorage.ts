@@ -32,11 +32,11 @@ async function safeSet(key: string, value: string): Promise<void> {
 
 export async function getRecordingEnabled(): Promise<boolean> {
   const v = await safeGet(KEY_RECORDING_ENABLED);
-  return v === null ? true : v === 'true';
+  return v === 'true';
 }
 
 export async function setRecordingEnabled(enabled: boolean): Promise<void> {
-  await safeSet(KEY_RECORDING_ENABLED, enabled.toString());
+  await AsyncStorage.setItem(KEY_RECORDING_ENABLED, enabled.toString());
 }
 
 export async function getAutoShare(): Promise<boolean> {

@@ -44,7 +44,7 @@ export function OnboardingScreen({ navigation }: Props) {
   const [step, setStep] = useState(0);
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
-  const [recordingOn, setRecordingOn] = useState(true);
+  const [recordingOn, setRecordingOn] = useState(false);
   const [locationGranted, setLocationGranted] = useState(false);
   const [loading, setLoading] = useState(false);
   const colorScheme = useColorScheme();
@@ -110,7 +110,6 @@ export function OnboardingScreen({ navigation }: Props) {
         Alert.alert('Could not save', 'Please try again.');
       }
     } else if (step === 3) {
-      await requestLocation();
       setStep(4);
     } else {
       setLoading(true);
@@ -173,7 +172,7 @@ export function OnboardingScreen({ navigation }: Props) {
             </View>
             <Text style={[styles.titleSmall, { color: theme.text }]}>Get set up in minutes</Text>
             <Text style={[styles.body, { color: theme.textMuted }]}>
-              So when you need help, one tap is all it takes. We'll walk you through 4 quick steps.
+              Set up the safety tools you want to use. You can document an incident without enabling recording, location or contacts.
             </Text>
           </View>
         )}
@@ -182,7 +181,7 @@ export function OnboardingScreen({ navigation }: Props) {
           <View style={styles.stepContent}>
             <Text style={[styles.title, { color: theme.text }]}>Emergency contact</Text>
             <Text style={[styles.body, { color: theme.textMuted }]}>
-              This person will receive your location and an alert when you use Safety Mode.
+              Safety Mode can open a message with a map link for you to send to your trusted contact.
             </Text>
             <TouchableOpacity
               style={[styles.pickButton, { borderColor: theme.border }]}
@@ -240,7 +239,7 @@ export function OnboardingScreen({ navigation }: Props) {
           <View style={styles.stepContent}>
             <Text style={[styles.title, { color: theme.text }]}>Location access</Text>
             <Text style={[styles.body, { color: theme.textMuted }]}>
-              Allow location so your emergency contact receives a map link when you use Safety Mode.
+              Location access lets you prepare a map link to share when you use Safety Mode.
             </Text>
             <Button
               title={locationGranted ? 'Location allowed ✓' : 'Allow location access'}
@@ -260,7 +259,7 @@ export function OnboardingScreen({ navigation }: Props) {
           <View style={styles.stepContent}>
             <Text style={[styles.title, { color: theme.text }]}>You're all set</Text>
             <Text style={[styles.body, { color: theme.textMuted }]}>
-              When you need help, go to Home and tap Safety Mode twice. Your contact will be notified and your location shared.
+              From Home, start a safety session or use the incident toolkit. Check that any message you choose to send is delivered.
             </Text>
           </View>
         )}
@@ -275,6 +274,7 @@ export function OnboardingScreen({ navigation }: Props) {
           disabled={(step === 1 && !canProceedFromContact) || loading}
           style={styles.nextButton}
         />
+        {step === 1 && <Button title="Skip contact for now" variant="secondary" onPress={() => setStep(2)} style={styles.nextButton} />}
         {step > 0 && step < 4 && (
           <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
             <Text style={[styles.backText, { color: theme.textMuted }]}>Back</Text>

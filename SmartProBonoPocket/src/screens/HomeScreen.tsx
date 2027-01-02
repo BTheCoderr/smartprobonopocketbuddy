@@ -17,7 +17,7 @@ import { CompositeNavigationProp, useFocusEffect } from '@react-navigation/nativ
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TabParamList, RootStackParamList } from '../navigation/types';
-import { getEmergencyContact } from '../storage/contactStorage';
+import { hasEmergencyContact } from '../storage/contactStorage';
 import {
   hasSeenRecordingDisclosure,
   setRecordingDisclosureSeen,
@@ -51,7 +51,7 @@ export function HomeScreen({ navigation }: Props) {
   const [showScheduleKidPrompt, setShowScheduleKidPrompt] = useState(false);
   const [travelArrivalMinutes, setTravelArrivalMinutes] = useState<ArrivalChoice>(0);
   const [starting, setStarting] = useState(false);
-  const [recordingEnabled, setRecordingEnabled] = useState(true);
+  const [recordingEnabled, setRecordingEnabled] = useState(false);
   const [calmGuidanceEnabled, setCalmGuidanceEnabled] = useState(true);
   const hasContactRef = useRef(false);
   const modalBlockRef = useRef(false);
@@ -81,8 +81,7 @@ export function HomeScreen({ navigation }: Props) {
     const task = InteractionManager.runAfterInteractions(() => {
       const check = async () => {
         try {
-          const contact = await getEmergencyContact();
-          setHasContact(!!contact);
+          setHasContact(await hasEmergencyContact());
           const seen = await hasSeenRecordingDisclosure();
           if (!seen) setShowDisclosure(true);
           const recEnabled = await getRecordingEnabled();
@@ -92,7 +91,7 @@ export function HomeScreen({ navigation }: Props) {
         } catch {
           setHasContact(false);
           setShowDisclosure(false);
-          setRecordingEnabled(true);
+          setRecordingEnabled(false);
           setCalmGuidanceEnabled(true);
         }
       };
@@ -103,9 +102,9 @@ export function HomeScreen({ navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      void getEmergencyContact().then((c) => setHasContact(!!c));
-      void getRecordingEnabled().then(setRecordingEnabled);
-      void getCalmGuidanceEnabled().then(setCalmGuidanceEnabled);
+      void hasEmergencyContact().then(setHasContact);
+      void getRecordingEnabled().then(setRecordingEnabled).catch(() => setRecordingEnabled(false));
+      void getCalmGuidanceEnabled().then(setCalmGuidanceEnabled).catch(() => setCalmGuidanceEnabled(false));
     }, [])
   );
 
@@ -259,8 +258,8 @@ export function HomeScreen({ navigation }: Props) {
       </Text>
       <View style={styles.bulletList}>
         <Text style={[styles.bullet, { color: theme.text }]}>• Track your route</Text>
-        <Text style={[styles.bullet, { color: theme.text }]}>• Start audio recording</Text>
-        <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>
+        {recordingEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Request audio recording</Text>}
+        {calmGuidanceEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>}
       </View>
     </>
   );
@@ -273,43 +272,14 @@ export function HomeScreen({ navigation }: Props) {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
-        <Text style={[styles.heroTagline, { color: theme.primaryAccent }]}>HERE WHEN IT MATTERS</Text>
-        <Text style={[styles.appTitle, { color: theme.text }]}>SmartProBono</Text>
-        <View style={[styles.logoContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <Image
-            source={require('../../assets/logo.png')}
-            style={styles.logo}
-            resizeMode="contain"
-            accessible
-            accessibilityLabel="Smart ProBono logo"
-          />
+        <View style={styles.brandRow}>
+          <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" accessible accessibilityLabel="SmartProBono logo" />
+          <Text style={[styles.brandName, { color: theme.text }]}>SmartProBono</Text>
         </View>
-        <Text style={[styles.heroBody, { color: theme.textMuted }]}>
-          Stay connected and protected. Share your location with trusted contacts and get alerts if something
-          changes.
-        </Text>
-        {!hasContact && (
-          <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-            Set your emergency contact to get started
-          </Text>
-        )}
+        <Text accessibilityRole="header" style={[styles.appTitle, { color: theme.text }]}>How can we help?</Text>
+        <Text style={[styles.heroBody, { color: theme.textMuted }]}>Document important moments and choose what to share. This app does not dispatch emergency services.</Text>
+        {!hasContact && <Text style={[styles.subtitle, { color: theme.textMuted }]}>Add a trusted contact for safety and travel sessions, or start documenting now.</Text>}
       </View>
-
-      <TouchableOpacity
-        style={[styles.familyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        onPress={() => navigation.navigate('FamilyHub')}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityLabel="Family and Kid Track"
-      >
-        <View style={styles.familyCardTextWrap}>
-          <Text style={[styles.familyCardTitle, { color: theme.text }]}>Family & Kid Track</Text>
-          <Text style={[styles.familyCardSubtitle, { color: theme.textMuted }]}>
-            Schedules, trusted contacts, and reminders on this device.
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={22} color={theme.primaryAccent} />
-      </TouchableOpacity>
 
       <View style={styles.ctaSection}>
         <Button
@@ -341,6 +311,50 @@ export function HomeScreen({ navigation }: Props) {
         />
       </View>
 
+      <TouchableOpacity
+        style={[styles.incidentCard, { backgroundColor: '#123B48' }]}
+        onPress={() => navigation.navigate('IncidentToolkit')}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Incident toolkit, guided notes and practice"
+      >
+        <Ionicons name="document-text-outline" size={29} color="#B8F0E4" />
+        <View style={styles.familyCardTextWrap}>
+          <Text style={[styles.familyCardTitle, { color: '#FFFFFF' }]}>Incident toolkit</Text>
+          <Text style={[styles.familyCardSubtitle, { color: '#D2E8E9' }]}>Guided notes, saved reports and practice. Works offline.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.familyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        onPress={() => navigation.navigate('DocumentReview')}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Document review"
+      >
+        <Ionicons name="scan-outline" size={26} color={theme.primaryAccent} style={{ marginRight: 12 }} />
+        <View style={styles.familyCardTextWrap}>
+          <Text style={[styles.familyCardTitle, { color: theme.text }]}>Document review</Text>
+          <Text style={[styles.familyCardSubtitle, { color: theme.textMuted }]}>Review notices and letters privately on your device.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={22} color={theme.primaryAccent} />
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.familyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        onPress={() => navigation.navigate('FamilyHub')}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Family and Kid Track"
+      >
+        <View style={styles.familyCardTextWrap}>
+          <Text style={[styles.familyCardTitle, { color: theme.text }]}>Family & Kid Track</Text>
+          <Text style={[styles.familyCardSubtitle, { color: theme.textMuted }]}>
+            Schedules, trusted contacts, and reminders on this device.
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={22} color={theme.primaryAccent} />
+      </TouchableOpacity>
+
       <Modal visible={showDisclosure} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: theme.surface }]}>
@@ -364,11 +378,13 @@ export function HomeScreen({ navigation }: Props) {
 
       <Modal visible={showConfirm} transparent animationType="slide">
         <TouchableOpacity
+          accessible={false}
           style={styles.bottomSheetOverlay}
           activeOpacity={1}
           onPress={handleCancel}
         >
           <TouchableOpacity
+            accessible={false}
             style={[styles.bottomSheet, { backgroundColor: theme.surface }]}
             activeOpacity={1}
             onPress={() => {}}
@@ -379,11 +395,11 @@ export function HomeScreen({ navigation }: Props) {
               Actions that will happen:
             </Text>
             <View style={styles.bulletList}>
-              <Text style={[styles.bullet, { color: theme.text }]}>• Share location with emergency contact</Text>
+              <Text style={[styles.bullet, { color: theme.text }]}>• Prepare location information for sharing</Text>
               {recordingEnabled && (
-                <Text style={[styles.bullet, { color: theme.text }]}>• Start audio recording</Text>
+                <Text style={[styles.bullet, { color: theme.text }]}>• Request audio recording</Text>
               )}
-              <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>
+              {calmGuidanceEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>}
             </View>
             <Button
               title="Start"
@@ -406,11 +422,13 @@ export function HomeScreen({ navigation }: Props) {
 
       <Modal visible={showScheduleKidPrompt} transparent animationType="slide">
         <TouchableOpacity
+          accessible={false}
           style={styles.bottomSheetOverlay}
           activeOpacity={1}
           onPress={handleScheduleKidCancel}
         >
           <TouchableOpacity
+            accessible={false}
             style={[styles.bottomSheet, { backgroundColor: theme.surface }]}
             activeOpacity={1}
             onPress={() => {}}
@@ -442,11 +460,13 @@ export function HomeScreen({ navigation }: Props) {
 
       <Modal visible={showKidConfirm} transparent animationType="slide">
         <TouchableOpacity
+          accessible={false}
           style={styles.bottomSheetOverlay}
           activeOpacity={1}
           onPress={handleKidCancel}
         >
           <TouchableOpacity
+            accessible={false}
             style={[styles.bottomSheet, { backgroundColor: theme.surface }]}
             activeOpacity={1}
             onPress={() => {}}
@@ -475,11 +495,13 @@ export function HomeScreen({ navigation }: Props) {
 
       <Modal visible={showTravelConfirm} transparent animationType="slide">
         <TouchableOpacity
+          accessible={false}
           style={styles.bottomSheetOverlay}
           activeOpacity={1}
           onPress={handleTravelCancel}
         >
           <TouchableOpacity
+            accessible={false}
             style={[styles.bottomSheet, { backgroundColor: theme.surface }]}
             activeOpacity={1}
             onPress={() => {}}
@@ -519,8 +541,8 @@ export function HomeScreen({ navigation }: Props) {
                   );
                 })}
               </View>
-              <Text style={[styles.bullet, { color: theme.text }]}>• Start video recording</Text>
-              <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>
+              {recordingEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Request video recording</Text>}
+              {calmGuidanceEnabled && <Text style={[styles.bullet, { color: theme.text }]}>• Display calm guidance</Text>}
             </View>
             <Button
               title="Start"
@@ -556,9 +578,12 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   header: {
-    alignItems: 'center',
-    marginBottom: SECTION_SPACING * 2,
+    alignItems: 'stretch',
+    marginBottom: 16,
   },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 20 },
+  brandName: { fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  incidentCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18, borderRadius: 20, marginTop: 20, marginBottom: 16 },
   heroTagline: {
     fontSize: 12,
     fontWeight: '700',
@@ -567,17 +592,15 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   appTitle: {
-    fontSize: 28,
-    fontWeight: '700',
-    marginBottom: SECTION_SPACING,
-    textAlign: 'center',
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    marginBottom: 8,
   },
   heroBody: {
     fontSize: 16,
     lineHeight: 24,
     fontWeight: '500',
-    textAlign: 'center',
-    paddingHorizontal: 8,
     marginTop: 4,
   },
   logoContainer: {
@@ -592,14 +615,12 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   logo: {
-    width: 110,
-    height: 110,
+    width: 38,
+    height: 38,
   },
   subtitle: {
     fontSize: 15,
     fontWeight: '500',
-    textAlign: 'center',
-    paddingHorizontal: 16,
     marginTop: 12,
   },
   familyCard: {
