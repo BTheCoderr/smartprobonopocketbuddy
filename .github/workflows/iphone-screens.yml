@@ -132,7 +132,7 @@ jobs:
           xcrun simctl io booted screenshot "$RUNNER_TEMP/shots/zz-last.png" || true
           # Maestro photographs the screen when a step fails.
           count=0
-          find "$HOME/.maestro/tests" -name '*❌*.png' 2>/dev/null | sort | while read -r file; do
+          find "$HOME/.maestro/tests" -name 'screenshot-*.png' 2>/dev/null | sort | while read -r file; do
             count=$((count + 1)); cp "$file" "$RUNNER_TEMP/shots/zz-failed-$count.png"
           done || true
           for file in "$RUNNER_TEMP"/shots/*.png; do
