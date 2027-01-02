@@ -7,6 +7,14 @@ appId: com.bferrell514.smartpocketbuddy
 - takeScreenshot: light-23-note
 - scrollUntilVisible: { element: "Export as PDF" }
 - tapOn: { text: "Export as PDF", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "PDF export is part of Plus", timeout: 10000 }
+- tapOn: { text: "See Plus", retryTapIfNoChange: true }
+- scrollUntilVisible: { element: "Subscribe for.*", centerElement: true }
+- tapOn: { text: "Subscribe for.*", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "Manage subscription", timeout: 10000 }
+- tapOn: { text: "Back", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "Export as PDF", timeout: 10000 }
+- tapOn: { text: "Export as PDF", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Export as PDF\\?", timeout: 10000 }
 - tapOn: { text: "Export", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: ".*SmartProBono records.*", timeout: 45000 }

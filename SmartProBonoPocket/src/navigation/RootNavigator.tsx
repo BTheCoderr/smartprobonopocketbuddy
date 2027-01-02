@@ -16,6 +16,8 @@ import { DocumentReviewScreen } from '../screens/DocumentReviewScreen';
 import { IncidentToolkitScreen } from '../screens/IncidentToolkitScreen';
 import { WatchScreen } from '../screens/WatchScreen';
 import { BackupScreen } from '../screens/BackupScreen';
+import { PlusScreen } from '../screens/PlusScreen';
+import { plus } from '../features/plus';
 import { HealthCheckScreen } from '../screens/HealthCheckScreen';
 import { colors } from '../theme/colors';
 
@@ -121,6 +123,11 @@ export function RootNavigator() {
           component={BackupScreen}
           options={{ title: 'Backup' }}
         />
+        {plus && <Stack.Screen
+          name="Plus"
+          component={PlusScreen}
+          options={{ title: 'Plus' }}
+        />}
         <Stack.Screen
           name="HealthCheck"
           component={HealthCheckScreen}

@@ -67,7 +67,7 @@ export function RecordDetailScreen({ navigation, route }: NativeStackScreenProps
   const exportRecord = async () => {
     if (!item) return;
     setBusy(true);
-    await confirmExport([item]);
+    await confirmExport([item], () => navigation.navigate('Plus'));
     if (mounted.current) setBusy(false);
   };
 

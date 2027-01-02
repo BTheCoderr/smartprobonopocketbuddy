@@ -29,6 +29,14 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: { text: "Evening walk.*", retryTapIfNoChange: true }
 - takeScreenshot: ${THEME}-06-select
 - tapOn: { text: "Export PDF", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "PDF export is part of Plus", timeout: 5000 }
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-34-export-needs-plus
+- tapOn: { text: "See Plus", retryTapIfNoChange: true }
+- runFlow: plus.yaml
+- extendedWaitUntil: { visible: "2 selected", timeout: 10000 }
+- assertVisible: ".*keeps your 50 most recent sessions.*"
+- tapOn: { text: "Export PDF", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Export as PDF.*", timeout: 5000 }
 - takeScreenshot: ${THEME}-07-export
 - tapOn: { text: "Export without locations", retryTapIfNoChange: true }
@@ -47,6 +55,11 @@ appId: com.bferrell514.smartpocketbuddy
 - tapOn: { text: "Settings.*", retryTapIfNoChange: true }
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-09-settings
+- scrollUntilVisible: { element: "Plus, Active", centerElement: true }
+- tapOn: { text: "Plus, Active", retryTapIfNoChange: true }
+- tapOn: { text: "Manage subscription", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "Plans", timeout: 10000 }
+- tapOn: { text: "Back", retryTapIfNoChange: true }
 - tapOn: { text: "Record, tab.*", retryTapIfNoChange: true }
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-10-record

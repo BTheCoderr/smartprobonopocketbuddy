@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as FileSystem from 'expo-file-system/legacy';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { useIsFocused } from '@react-navigation/native';
 import { colors } from '../theme/colors';
 import { MAX_TEXT } from '../features/intelligence/review';
@@ -11,6 +12,7 @@ import { ReviewPanel } from '../features/intelligence/ReviewPanel';
 export function DocumentReviewScreen() {
   const theme = useColorScheme() === 'dark' ? colors.dark : colors.light;
   const focused = useIsFocused();
+  const headerHeight = useHeaderHeight();
   const [text, setText] = useState('');
   const [fromCamera, setFromCamera] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -91,8 +93,8 @@ export function DocumentReviewScreen() {
       <Text style={[styles.buttonLabel, { color: primary ? '#FFFFFF' : theme.text }]}>{title}</Text>
     </Pressable>
   );
-  return <KeyboardAvoidingView style={[styles.flex, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+  return <KeyboardAvoidingView style={[styles.flex, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={headerHeight}>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <Text accessibilityRole="header" style={[styles.heading, { color: theme.text }]}>Document review</Text>
       <Text style={[styles.body, { color: theme.textMuted }]}>Review a notice, ticket or letter. Paste a section or scan one page. Text stays in this screen, is not saved by this app, and is not sent to a server.</Text>
       {cameraOpen && focused && <View style={styles.camera}>

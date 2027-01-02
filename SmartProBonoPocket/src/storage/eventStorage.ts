@@ -4,9 +4,10 @@ import { currentRecordingUri } from '../utils/recordingPath';
 import type { RoutePoint } from '../types/session';
 import { KEYS, privateStorage } from './privateData';
 import { parseList } from './privateStorage';
+import { keptSessions } from '../features/plus';
+import { addSession } from '../features/plus/plus';
 
 const EVENTS_KEY = KEYS.events;
-export const MAX_EVENTS = 10;
 
 export interface SafetyEvent {
   id: string;
@@ -74,7 +75,7 @@ export async function addSafetyEvent(event: Omit<SafetyEvent, 'id'>): Promise<st
     ...event,
     id,
   };
-  await changeEvents((events) => [newEvent, ...events].slice(0, MAX_EVENTS));
+  await changeEvents((events) => addSession(newEvent, events, keptSessions()));
   return id;
 }
 

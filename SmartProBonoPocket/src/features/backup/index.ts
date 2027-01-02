@@ -1,10 +1,10 @@
 import { loadAdditionalContacts } from '../../storage/contactStorage';
-import { MAX_EVENTS } from '../../storage/eventStorage';
 import { KEYS, privateStorage, resetPersonalAfterKeyLoss } from '../../storage/privateData';
+import { restorableSessions } from '../plus';
 import { backupFiles, incidentVault, personalVault, vaultPort } from '../incidents/vault';
 import { createBackup, decodeBackup, encodeBackup, type BackupData, type RestoreResult } from './backup';
 
-const backup = createBackup(incidentVault, privateStorage, KEYS, MAX_EVENTS);
+const backup = createBackup(incidentVault, privateStorage, KEYS, restorableSessions);
 /** Moves the older single extra contact into the list. A failure shows up when the list is read. */
 const settleContacts = () => loadAdditionalContacts().catch(() => undefined);
 
