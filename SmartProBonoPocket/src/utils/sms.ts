@@ -1,12 +1,10 @@
 import { Linking, Platform } from 'react-native';
 import { ScenarioType } from '../types';
 import { getAlertPhoneNumbers } from '../storage/contactStorage';
+import { locationLine } from './locationLine';
 
-const SAFETY_MODE_MESSAGE = (locationUrl: string) =>
-  `I'm in Safety Mode. My location: ${locationUrl}. Please stay available.`;
-
-const KID_TRACK_MESSAGE = (locationUrl: string) =>
-  `Kid Track is on. My location: ${locationUrl}. Please stay available.`;
+const SAFETY_MODE_MESSAGE = (locationUrl?: string) => `I'm in Safety Mode. ${locationLine(locationUrl)} Please stay available.`;
+const KID_TRACK_MESSAGE = (locationUrl?: string) => `Kid Track is on. ${locationLine(locationUrl)} Please stay available.`;
 
 const SCENARIO_SMS_LABELS: Record<ScenarioType, string> = {
   pulled_over: 'pulled over',
@@ -30,7 +28,7 @@ export function buildSmsUrl(phone: string, message: string): string {
 }
 
 /** Opens SMS with Safety Mode message. Used by streamlined 2-tap flow. */
-export async function openSmsSafetyMode(phone: string, locationUrl: string): Promise<boolean> {
+export async function openSmsSafetyMode(phone: string, locationUrl?: string): Promise<boolean> {
   const message = SAFETY_MODE_MESSAGE(locationUrl);
   const url = buildSmsUrl(phone, message);
   try {
@@ -46,7 +44,7 @@ export async function openSmsSafetyMode(phone: string, locationUrl: string): Pro
 }
 
 /** Kid Track SMS (same Trusted Circle list, distinct body). */
-export async function openSmsKidTrackMode(phone: string, locationUrl: string): Promise<boolean> {
+export async function openSmsKidTrackMode(phone: string, locationUrl?: string): Promise<boolean> {
   const message = KID_TRACK_MESSAGE(locationUrl);
   const url = buildSmsUrl(phone, message);
   try {
@@ -67,7 +65,7 @@ export async function openSmsKidTrackMode(phone: string, locationUrl: string): P
  */
 export async function openSmsSafetyModeForPhones(
   phones: string[],
-  locationUrl: string
+  locationUrl?: string
 ): Promise<void> {
   const seen = new Set<string>();
   const ordered: string[] = [];
@@ -90,7 +88,7 @@ export async function openSmsSafetyModeForPhones(
  */
 export async function openSmsKidTrackModeForPhones(
   phones: string[],
-  locationUrl: string
+  locationUrl?: string
 ): Promise<void> {
   const seen = new Set<string>();
   const ordered: string[] = [];

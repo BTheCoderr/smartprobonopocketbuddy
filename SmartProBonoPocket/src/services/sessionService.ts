@@ -290,7 +290,7 @@ async function startSessionInternal(type: SessionType, options: SessionStartOpti
     throw e;
   }
 
-  if (locationLink && effectiveSendAlerts) {
+  if (effectiveSendAlerts) {
     try {
       const phones = await getAlertPhoneNumbers();
       if (phones.length > 0) {
@@ -304,10 +304,6 @@ async function startSessionInternal(type: SessionType, options: SessionStartOpti
       trackError('session.sms_failed', smsErr, { type, id });
       Alert.alert('No message was prepared', 'Your trusted contacts could not be reached from the app. Call or text someone directly if you need them.');
     }
-  }
-
-  if (!locationLink && effectiveSendAlerts) {
-    Alert.alert('No message was prepared', 'Your location could not be found. Your session has started. Call or text someone directly if you need them.');
   }
 
   trackEvent('session.start_success', { type, id, hasLocation: !!locationLink });
